@@ -1,6 +1,7 @@
 /**
- * Nhóm RULES: luật nghiệp vụ (QUY_TAC mặc định) và số học làm tròn chuẩn QĐ450.
+ * Nhóm RULES: luật nghiệp vụ (giá trị mặc định) và số học làm tròn / trung bình có trọng số.
  */
 
 export * from './defaults'
 export * from './rounding'
+export * from './weighted'

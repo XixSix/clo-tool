@@ -1,7 +1,11 @@
 /**
- * Tập 8/12 Quyết định nghiệp vụ (mục VII của đặc tả) coi là giá trị mặc định
- * của bảng QUY_TAC trong file Config.
- * Quy chuẩn: Đại học Thành Đông (QĐ 450/QĐ-ĐHTĐ)
+ * Giá trị mặc định của bộ quy tắc nghiệp vụ và quy đổi ký hiệu điểm danh.
+ *
+ * Gồm:
+ * - DEFAULT_ATTENDANCE_RULES: ký hiệu điểm danh → hệ số (X, OL, M, V-CP, V)
+ * - DEFAULT_BUSINESS_RULES: ngưỡng đạt, cách tính CLO, chế độ làm tròn, ...
+ *
+ * Lưu ý: đây là nguồn default duy nhất — renderer tạo môn mới và engine lấy fallback từ đây.
  */
 
 import type { AttendanceRule, BusinessRules } from '../types'
