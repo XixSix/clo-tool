@@ -38,15 +38,11 @@ import {
 } from 'lucide-react'
 import { cn } from 'cn'
 import type { Course } from '@core/types'
-import type { BusinessRules, AttendanceRule } from '@core/types/rule'
+import { DEFAULT_ATTENDANCE_RULES, DEFAULT_BUSINESS_RULES } from '@core/rules'
 import type { ValidationIssue } from '@core/types/validation'
 import type { SessionDto } from '../../../../../shared/ipc'
 import { useCourseValidation } from '@renderer/hooks/use-course-validation'
-import {
-  clearCourseDraft,
-  readCourseDraft,
-  writeCourseDraft
-} from '@renderer/lib/course-draft'
+import { clearCourseDraft, readCourseDraft, writeCourseDraft } from '@renderer/lib/course-draft'
 import { PlanWizard } from './course-plan-wizard'
 import type {
   CLODefinition,
@@ -73,27 +69,7 @@ export interface CourseMetaInput {
   namHoc?: string
 }
 
-// Default business rules from QĐ450
-const DEFAULT_BUSINESS_RULES: BusinessRules = {
-  phuongThucTinhHp: 'QD450',
-  nguongDatClo: 4.0,
-  nguongDatPlo: 4.0,
-  nguongDatHp: 4.0,
-  cachTinhCloBoPhan: 'mean_of_ratios',
-  cheDoLamTron: 'chain',
-  tinhSvVangThi: true,
-  canhBaoCcDonLe: true,
-  tyLeNhom27: 0.27,
-  nguongCoMauN: 30,
-  tyLeDatCloCanhBao: 50
-}
-
-const DEFAULT_ATTENDANCE_RULES: AttendanceRule[] = [
-  { kyHieu: 'V', heSo: 0, dienGiai: 'Vắng không phép' },
-  { kyHieu: 'P', heSo: 1, dienGiai: 'Có phép' },
-  { kyHieu: 'K', heSo: 1, dienGiai: 'Không tính' }
-]
-
+// Quy tắc mặc định lấy từ lõi (rules/defaults.ts) — không khai báo lại ở renderer.
 const EXAM_FORMATS = ['Tự luận', 'Trắc nghiệm']
 
 interface CourseConfigEditorProps {

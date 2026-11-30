@@ -1,15 +1,11 @@
-/**
- * Data Models: QUY TẮC NGHIỆP VỤ & ĐIỂM DANH (BUSINESS RULES & ATTENDANCE RULES)
- * Quy chuẩn: Đại học Thành Đông (QĐ 450/QĐ-ĐHTĐ ngày 07/8/2024)
- */
-
+/** Quy tắc tính điểm của điểm danh. */
 export interface AttendanceRule {
   kyHieu: string
   heSo: number
   dienGiai?: string
 }
 
-/** Quy tắc tính điểm của model Course mới. */
+/** Quy tắc tính điểm của model Course. */
 export interface BusinessRules {
   phuongThucTinhHp: 'QD450' | 'RAW_POINTS' // Mặc định: QD450
   nguongDatClo: number // Mặc định: 4.0 (Quyết định #2)

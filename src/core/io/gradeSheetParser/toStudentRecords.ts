@@ -1,13 +1,3 @@
-/**
- * Chuyển dữ liệu điểm thô (GradeSheetData) sang model nghiệp vụ:
- *   Student[] + StudentCourseScoreRecord[]
- *
- * Mỗi đợt đánh giá trong Course sinh ra một entry tương ứng:
- * - QUESTION_SCORE   : lấy điểm theo `ExamQuestion.id` (mã cột Excel)
- * - DIRECT_CLO_SCORE : cột `<đợt>_<CLO>` hoặc cột `<đợt>`
- * - ATTENDANCE       : lấy ký hiệu điểm danh theo buổi
- */
-
 import type {
   AssessmentComponent,
   AssessmentAttendanceSession,
@@ -24,17 +14,20 @@ export interface ParsedCourseData {
   records: StudentCourseScoreRecord[]
 }
 
-function chooseVariant(dot: AssessmentComponent, maDe?: string): ExamVariant | undefined {
+/** Chọn đề theo mã (`id` hoặc `maDe`); "ALL" hoặc không khớp thì lấy đề đầu tiên. */
+const chooseVariant = (dot: AssessmentComponent, maDe?: string): ExamVariant | undefined => {
   if (maDe && maDe !== 'ALL') {
     const found = dot.maDeList.find((v) => v.id === maDe || v.maDe === maDe)
     if (found) return found
   }
   return dot.maDeList[0]
 }
-function attendanceSessionsOf(
+
+/** Buổi điểm danh của đợt: ưu tiên config trong Course, không có thì lấy theo file. */
+const attendanceSessionsOf = (
   dot: AssessmentComponent,
   file: GradeSheetData
-): AssessmentAttendanceSession[] {
+): AssessmentAttendanceSession[] => {
   if (dot.buoiDiemDanh && dot.buoiDiemDanh.length > 0) return dot.buoiDiemDanh
   return file.buoiDiemDanh.map((tenBuoi) => ({
     id: tenBuoi,
@@ -42,7 +35,15 @@ function attendanceSessionsOf(
   }))
 }
 
-export function buildStudentRecords(course: Course, file: GradeSheetData): ParsedCourseData {
+/**
+ * Chuyển dữ liệu đọc từ file (`GradeSheetData`) sang model nghiệp vụ Student + record.
+ *
+ * Mỗi đợt đánh giá của Course sinh ra một entry theo `cachNhapDiem`:
+ * - QUESTION_SCORE: điểm theo `ExamQuestion.id` của đề đã chọn; đề "ALL" gộp câu của mọi đề.
+ * - DIRECT_CLO_SCORE: ưu tiên cột `<đợt>_<CLO>`, thiếu thì lấy cột `<đợt>` chung.
+ * - ATTENDANCE: ký hiệu điểm danh theo tên buổi; buổi không có trong file → `''`.
+ */
+export const buildStudentRecords = (course: Course, file: GradeSheetData): ParsedCourseData => {
   const students = file.sinhVien.map((row) => row.sinhVien)
   const records = file.sinhVien.map((row) => {
     const symbols = row.diemDanh ?? {}

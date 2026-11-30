@@ -1,10 +1,3 @@
-/**
- * Truy vấn model `Course`: các phép "duỗi phẳng" cấu trúc phân cấp
- * (đợt đánh giá → mã đề → câu hỏi) để calculator, validator và exporter cùng dùng.
- *
- * Thuần TypeScript, không phụ thuộc Electron/React.
- */
-
 import type {
   AssessmentComponent,
   AssessmentGroup,
@@ -13,14 +6,14 @@ import type {
   ExamVariant
 } from '../types'
 
-/** Một câu hỏi kèm ngữ cảnh đợt đánh giá + mã đề chứa nó. */
+/** Câu hỏi kèm đợt đánh giá + mã đề chứa nó. */
 export interface CourseQuestionRef {
   dot: AssessmentComponent
   de: ExamVariant
   cauHoi: ExamQuestion
 }
 
-/** Một ánh xạ CLO trong đợt đánh giá kèm ngữ cảnh. */
+/** Ánh xạ CLO trong đợt đánh giá kèm ngữ cảnh. */
 export interface CourseCloMappingRef {
   dot: AssessmentComponent
   mappingId: string
@@ -28,8 +21,8 @@ export interface CourseCloMappingRef {
   tyLePhanBo: number
 }
 
-/** Toàn bộ câu hỏi của học phần, duỗi theo thứ tự đợt → đề → câu. */
-export function allQuestions(course: Course): CourseQuestionRef[] {
+/** Mọi câu hỏi của học phần, duỗi theo thứ tự đợt → đề → câu. */
+export const allQuestions = (course: Course): CourseQuestionRef[] => {
   const result: CourseQuestionRef[] = []
   for (const dot of course.dotDanhGia) {
     for (const de of dot.maDeList) {
@@ -41,8 +34,8 @@ export function allQuestions(course: Course): CourseQuestionRef[] {
   return result
 }
 
-/** Các mã cột điểm cần có trong file điểm thô (mã cột = ExamQuestion.id hoặc mã đợt nhập trực tiếp). */
-export function scoreColumns(course: Course): string[] {
+/** Mã cột điểm BẮT BUỘC trong file thô: id câu hỏi, hoặc id đợt nhập trực tiếp. */
+export const scoreColumns = (course: Course): string[] => {
   const result: string[] = []
   for (const dot of course.dotDanhGia) {
     if (dot.cachNhapDiem === 'QUESTION_SCORE') {
@@ -58,8 +51,21 @@ export function scoreColumns(course: Course): string[] {
   return result
 }
 
+/** Cột TÙY CHỌN `<đợt>_<CLO>`; thiếu thì lấy cột `<đợt>` chung. */
+export const directCloColumns = (course: Course): string[] => {
+  const result: string[] = []
+  for (const dot of course.dotDanhGia) {
+    if (dot.cachNhapDiem !== 'DIRECT_CLO_SCORE') continue
+    for (const mapping of dot.cloList) {
+      const column = `${dot.id}_${mapping.cloId}`
+      if (!result.includes(column)) result.push(column)
+    }
+  }
+  return result
+}
+
 /** Điểm tối đa theo từng mã cột điểm (giữ giá trị đầu tiên gặp). */
-export function maxScoreByColumn(course: Course): Map<string, number> {
+export const maxScoreByColumn = (course: Course): Map<string, number> => {
   const map = new Map<string, number>()
   for (const dot of course.dotDanhGia) {
     if (dot.cachNhapDiem === 'QUESTION_SCORE') {
@@ -70,16 +76,17 @@ export function maxScoreByColumn(course: Course): Map<string, number> {
       }
     } else if (dot.cachNhapDiem === 'DIRECT_CLO_SCORE') {
       if (!map.has(dot.id)) map.set(dot.id, 10)
+      for (const mapping of dot.cloList) {
+        const column = `${dot.id}_${mapping.cloId}`
+        if (!map.has(column)) map.set(column, 10)
+      }
     }
   }
   return map
 }
 
-/**
- * Tổng điểm tối đa của từng đề, khóa `đợtId|maDe`.
- * Một cột điểm có thể phục vụ nhiều CLO nên chỉ cộng một lần theo `ExamQuestion.id`.
- */
-export function examMaxScores(course: Course): Record<string, number> {
+/** Tổng điểm tối đa từng đề, khoá `đợtId|maDe`; mỗi câu chỉ cộng một lần. */
+export const examMaxScores = (course: Course): Record<string, number> => {
   const result: Record<string, number> = {}
   for (const dot of course.dotDanhGia) {
     for (const de of dot.maDeList) {
@@ -93,7 +100,7 @@ export function examMaxScores(course: Course): Record<string, number> {
 }
 
 /** Trọng số toàn phần của từng CLO (% của điểm học phần). */
-export function cloCourseWeights(course: Course): Record<string, number> {
+export const cloCourseWeights = (course: Course): Record<string, number> => {
   const weights: Record<string, number> = {}
   for (const dot of course.dotDanhGia) {
     for (const mapping of dot.cloList) {
@@ -105,15 +112,15 @@ export function cloCourseWeights(course: Course): Record<string, number> {
 }
 
 /** Các đợt đánh giá thuộc một nhóm (CC / GK / CK). */
-export function componentsByGroup(
+export const componentsByGroup = (
   course: Course,
   groups: AssessmentGroup[]
-): AssessmentComponent[] {
+): AssessmentComponent[] => {
   return course.dotDanhGia.filter((dot) => groups.includes(dot.nhom))
 }
 
-/** Các CLO có mặt trong nhóm đánh giá, theo đúng thứ tự khai báo của học phần. */
-export function cloIdsByGroup(course: Course, groups: AssessmentGroup[]): string[] {
+/** CLO có mặt trong nhóm đánh giá, theo đúng thứ tự khai báo của học phần. */
+export const cloIdsByGroup = (course: Course, groups: AssessmentGroup[]): string[] => {
   const found = new Set<string>()
   for (const dot of componentsByGroup(course, groups)) {
     for (const mapping of dot.cloList) found.add(mapping.cloId)
@@ -122,7 +129,7 @@ export function cloIdsByGroup(course: Course, groups: AssessmentGroup[]): string
 }
 
 /** Toàn bộ ánh xạ CLO của học phần, duỗi theo đợt đánh giá. */
-export function allCloMappings(course: Course): CourseCloMappingRef[] {
+export const allCloMappings = (course: Course): CourseCloMappingRef[] => {
   const result: CourseCloMappingRef[] = []
   for (const dot of course.dotDanhGia) {
     for (const mapping of dot.cloList) {

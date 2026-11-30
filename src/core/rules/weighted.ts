@@ -1,11 +1,3 @@
-/**
- * Trung bình có trọng số dùng chung cho mọi bước tính điểm.
- *
- * Gồm:
- * - weightedMeanOf: Σ(wᵢ·vᵢ)/Σwᵢ, chuẩn hoá theo tổng trọng số thực, làm tròn theo `mode`
- * - WeightedSample: một cặp (giá trị, trọng số)
- */
-
 import Decimal from 'decimal.js'
 import { roundStep } from './rounding'
 import type { BusinessRules } from '../types'
@@ -18,19 +10,16 @@ export interface WeightedSample {
 export interface WeightedMeanResult {
   /** Trung bình đã làm tròn; 0 nếu tổng trọng số <= 0. */
   value: number
-  /** Tổng trọng số thực tế (để caller quyết định có dùng `value` hay không). */
+  /** Tổng trọng số thực tế, để caller quyết định có dùng `value` hay không. */
   totalWeight: Decimal
 }
 
-/**
- * Trung bình có trọng số: Σ(wᵢ·vᵢ) / Σwᵢ.
- * Không chia cứng cho 100 — dùng tổng trọng số thực tế để chuẩn hoá về thang 10.
- */
-export function weightedMeanOf(
+/** Σ(wᵢ·vᵢ)/Σwᵢ, chuẩn hoá theo tổng trọng số thực; 0 nếu Σw <= 0. */
+export const weightedMeanOf = (
   samples: readonly WeightedSample[],
   mode: BusinessRules['cheDoLamTron'],
   decimals = 1
-): WeightedMeanResult {
+): WeightedMeanResult => {
   let sum = new Decimal(0)
   let totalWeight = new Decimal(0)
 

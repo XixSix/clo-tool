@@ -55,15 +55,11 @@ describe('parseCourseDraft', () => {
     expect(parseCourseDraft('')).toBeNull()
     expect(parseCourseDraft('{')).toBeNull()
     expect(parseCourseDraft('{"editor":{}}')).toBeNull()
-    expect(
-      parseCourseDraft('{"editor":{"courseInfo":{}},"meta":{}}')
-    ).toBeNull()
+    expect(parseCourseDraft('{"editor":{"courseInfo":{}},"meta":{}}')).toBeNull()
   })
 
   it('thiếu savedAt thì dùng mốc epoch', () => {
-    const draft = parseCourseDraft(
-      JSON.stringify({ editor: editorFixture(), meta: {} })
-    )
+    const draft = parseCourseDraft(JSON.stringify({ editor: editorFixture(), meta: {} }))
     expect(draft).not.toBeNull()
     expect(draft!.savedAt).toBe(new Date(0).toISOString())
   })

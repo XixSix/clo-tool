@@ -37,7 +37,10 @@ export function buildGradeSheetWorkbook(
     phase === 'final'
       ? []
       : (options.sessions ??
-        Array.from({ length: 12 }, (_, i) => ({ tenBuoi: `Buổi ${i + 1}`, label: `Buổi ${i + 1}` })))
+        Array.from({ length: 12 }, (_, i) => ({
+          tenBuoi: `Buổi ${i + 1}`,
+          label: `Buổi ${i + 1}`
+        })))
   ).map((s) => ({ tenBuoi: s.tenBuoi ?? ('label' in s ? (s as { label: string }).label : '') }))
 
   const columns = scoreColumns(effectiveCourse)
@@ -135,7 +138,8 @@ export function buildGradeSheetWorkbook(
     row.getCell(4).value = ten
     row.getCell(5).value = st.sinhVien.ngaySinh ?? ''
     if (includeMaDe) {
-      row.getCell(6).value = st.diem.maDeTheoDauDiem?.[Object.keys(st.diem.maDeTheoDauDiem)[0]] ?? ''
+      row.getCell(6).value =
+        st.diem.maDeTheoDauDiem?.[Object.keys(st.diem.maDeTheoDauDiem)[0]] ?? ''
       row.getCell(6).fill = {
         type: 'pattern',
         pattern: 'solid',

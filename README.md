@@ -16,12 +16,12 @@ sinh viên ra ngoài. Mọi file Excel đọc vào và báo cáo xuất ra đề
 
 Tải file mới nhất tại trang **Releases** của dự án.
 
-| Hệ điều hành | File cần tải | Ghi chú |
-| :--- | :--- | :--- |
-| Windows 10/11 64-bit | **`Clove-<phiên bản>-setup.exe`** | Khuyến nghị — tự cập nhật bản mới |
-| Windows (không cần cài) | `Clove-<phiên bản>-portable.exe` | Chạy trực tiếp, **không** tự cập nhật |
-| macOS Apple Silicon (M1 trở lên) | `Clove-<phiên bản>-arm64.dmg` | |
-| macOS Intel | `Clove-<phiên bản>-x64.dmg` | |
+| Hệ điều hành                     | File cần tải                      | Ghi chú                               |
+| :------------------------------- | :-------------------------------- | :------------------------------------ |
+| Windows 10/11 64-bit             | **`Clove-<phiên bản>-setup.exe`** | Khuyến nghị — tự cập nhật bản mới     |
+| Windows (không cần cài)          | `Clove-<phiên bản>-portable.exe`  | Chạy trực tiếp, **không** tự cập nhật |
+| macOS Apple Silicon (M1 trở lên) | `Clove-<phiên bản>-arm64.dmg`     |                                       |
+| macOS Intel                      | `Clove-<phiên bản>-x64.dmg`       |                                       |
 
 Các file `.zip` và `latest.yml` để ứng dụng tự cập nhật — **không cần tải tay**.
 
@@ -36,7 +36,7 @@ Các file `.zip` và `latest.yml` để ứng dụng tự cập nhật — **kh�
 ### Cài trên macOS
 
 1. Mở file `.dmg`, kéo **Clove** vào thư mục **Applications**.
-2. Lần đầu mở, nếu macOS báo *"không xác định được nhà phát triển"*: chuột phải vào Clove
+2. Lần đầu mở, nếu macOS báo _"không xác định được nhà phát triển"_: chuột phải vào Clove
    → **Open** → **Open**, hoặc vào **System Settings → Privacy & Security → Open Anyway**.
 3. Nếu vẫn bị chặn, chạy trong Terminal:
 
@@ -65,6 +65,7 @@ Menu. Bản này **không tự cập nhật** — có bản mới phải tải l
    Cấu hình đang sửa được **tự lưu nháp** sau mỗi lần thay đổi, kể cả khi còn lỗi — đóng
    app rồi mở lại vẫn tiếp tục từ chỗ cũ. Nút **Lưu cấu hình** chỉ bật khi cấu hình **hết
    lỗi**; lỗi và cảnh báo hiện ngay cạnh trường/bảng tương ứng.
+
 3. **Chuẩn bị file điểm** — bấm **Tạo bộ file mẫu** để sinh `Template_DiemTho.xlsx` rồi
    điền điểm thô vào đó, hoặc dùng file Excel có sẵn đúng cấu trúc cột (mục 3).
 4. **Nhập điểm và tính** — chọn file điểm thô, chọn thư mục lưu báo cáo, bấm
@@ -87,7 +88,7 @@ chữ hoa/thường, và sẽ gợi ý nếu tên cột gần giống.
 - `VT` = **vắng thi cuối kỳ** → 0 điểm cuối kỳ, đánh dấu vắng thi.
 - Chấp nhận cả dấu phẩy và dấu chấm thập phân (`2,5` và `2.5`).
 - Điểm chuyên cần **tự tính** từ điểm danh: `CC = (Σ hệ số buổi đã diễn ra / số buổi đã
-  diễn ra) × 10`.
+diễn ra) × 10`.
 
 ---
 
@@ -95,14 +96,14 @@ chữ hoa/thường, và sẽ gợi ý nếu tên cột gần giống.
 
 File `final_grades_report.xlsx`:
 
-| Sheet | Nội dung |
-| :--- | :--- |
+| Sheet                 | Nội dung                                                             |
+| :-------------------- | :------------------------------------------------------------------- |
 | `BANG_DIEM_QUA_TRINH` | Phụ lục 3 — bản **Quá trình** (CC + GK), TBC CLO bằng số và bằng chữ |
-| `BANG_DIEM_CUOI_KY` | Phụ lục 3 — bản **Cuối kỳ** (CK) |
-| `BANG_DIEM_HOC_VU` | Điểm danh từng buổi, số buổi vắng, CC/GK/CK, điểm học phần |
-| `CHI_TIET_CLO` | Truy xuất từng ô (đầu điểm, CLO) → CLO → PLO |
-| `TONG_HOP_LO` | % đạt CLO/PLO, TB/min/max, 2 biểu đồ, ô đề xuất cải tiến |
-| `CANH_BAO` | Lỗi dữ liệu, sinh viên vắng thi/thiếu điểm, CLO dưới ngưỡng |
+| `BANG_DIEM_CUOI_KY`   | Phụ lục 3 — bản **Cuối kỳ** (CK)                                     |
+| `BANG_DIEM_HOC_VU`    | Điểm danh từng buổi, số buổi vắng, CC/GK/CK, điểm học phần           |
+| `CHI_TIET_CLO`        | Truy xuất từng ô (đầu điểm, CLO) → CLO → PLO                         |
+| `TONG_HOP_LO`         | % đạt CLO/PLO, TB/min/max, 2 biểu đồ, ô đề xuất cải tiến             |
+| `CANH_BAO`            | Lỗi dữ liệu, sinh viên vắng thi/thiếu điểm, CLO dưới ngưỡng          |
 
 Biểu đồ trong Excel là **ảnh PNG**; số liệu nguồn nằm trong bảng ngay cạnh biểu đồ.
 
@@ -110,11 +111,11 @@ Biểu đồ trong Excel là **ảnh PNG**; số liệu nguồn nằm trong bả
 
 ## 5. Dữ liệu lưu ở đâu
 
-| Loại | Vị trí |
-| :--- | :--- |
+| Loại                                  | Vị trí                                                                            |
+| :------------------------------------ | :-------------------------------------------------------------------------------- |
 | Danh sách môn, cấu hình, lịch sử chạy | `%APPDATA%\clo-tool` (Windows) · `~/Library/Application Support/clo-tool` (macOS) |
-| Bản nháp cấu hình đang sửa | Lưu trên máy, theo từng môn |
-| File điểm thô & báo cáo | Thư mục bạn chọn — app không tự xoá |
+| Bản nháp cấu hình đang sửa            | Lưu trên máy, theo từng môn                                                       |
+| File điểm thô & báo cáo               | Thư mục bạn chọn — app không tự xoá                                               |
 
 - **Sao lưu:** sao chép thư mục dữ liệu ở trên là đủ để khôi phục toàn bộ môn học.
 - **Gỡ cài đặt:** vào Settings → Apps → Clove. Gỡ cài đặt **không** xoá dữ liệu; muốn xoá

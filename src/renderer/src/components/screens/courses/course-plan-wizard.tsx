@@ -301,7 +301,9 @@ export function PlanWizard({
         !nextPlan.some((p) => p.maDauDiem === dot.maDauDiem && p.clo === defaultClo)
       ) {
         nextPlan = [
-          ...nextPlan.filter((p) => !(p.maDauDiem === dot.maDauDiem && p.clo === '__PLACEHOLDER__')),
+          ...nextPlan.filter(
+            (p) => !(p.maDauDiem === dot.maDauDiem && p.clo === '__PLACEHOLDER__')
+          ),
           {
             _id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
             nhom: dot.nhom,
@@ -458,9 +460,7 @@ export function PlanWizard({
                           onValueChange={(v) =>
                             patchDot(dot, {
                               cachNhapDiem: v as
-                                | 'QUESTION_SCORE'
-                                | 'DIRECT_CLO_SCORE'
-                                | 'ATTENDANCE'
+                                'QUESTION_SCORE' | 'DIRECT_CLO_SCORE' | 'ATTENDANCE'
                             })
                           }
                         >
@@ -628,22 +628,20 @@ export function PlanWizard({
 
                     {/* Câu hỏi / cột điểm của đợt */}
                     {dot.cachNhapDiem === 'DIRECT_CLO_SCORE' ? (
-                      <div className="border-border/50 bg-muted/30 rounded border p-3 text-xs text-muted-foreground">
-                        <span className="font-medium text-foreground">
+                      <div className="border-border/50 bg-muted/30 text-muted-foreground rounded border p-3 text-xs">
+                        <span className="text-foreground font-medium">
                           Điểm trực tiếp (thang 10):
                         </span>{' '}
                         File Excel chỉ cần 1 cột điểm có mã{' '}
-                        <code className="font-mono font-semibold text-foreground">
+                        <code className="text-foreground font-mono font-semibold">
                           {dot.maDauDiem}
                         </code>
                         . Điểm cột này tự động gán cho tất cả CLO đã chọn ở trên (
                         {dot.rows.map((r) => r.clo).join(', ')}).
                       </div>
                     ) : dot.cachNhapDiem === 'ATTENDANCE' ? (
-                      <div className="border-border/50 bg-muted/30 rounded border p-3 text-xs text-muted-foreground">
-                        <span className="font-medium text-foreground">
-                          Điểm danh theo buổi:
-                        </span>{' '}
+                      <div className="border-border/50 bg-muted/30 text-muted-foreground rounded border p-3 text-xs">
+                        <span className="text-foreground font-medium">Điểm danh theo buổi:</span>{' '}
                         Điểm số được tính tự động từ các buổi điểm danh (ký hiệu P, V, M) trong file
                         Excel.
                       </div>

@@ -6,6 +6,7 @@
 import type {
   ClassEvaluationSummary,
   Course,
+  IssueCode,
   IssueScope,
   Student,
   StudentCourseResult
@@ -15,6 +16,7 @@ export type IssueLevelDto = 'error' | 'warning'
 
 export interface IssueDto {
   level: IssueLevelDto
+  code?: IssueCode
   scope: IssueScope
   targetId?: string
   row?: number

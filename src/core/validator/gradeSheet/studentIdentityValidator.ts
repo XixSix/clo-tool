@@ -12,7 +12,13 @@ export function validateStudentIdentity(
   const issues: ValidationIssue[] = []
 
   if (!student.maSv || student.maSv.startsWith('__MISSING_')) {
-    issues.push({ level: 'error', scope: 'grade_sheet', row, column: 'Mã SV', message: 'Thiếu Mã SV.' })
+    issues.push({
+      level: 'error',
+      scope: 'grade_sheet',
+      row,
+      column: 'Mã SV',
+      message: 'Thiếu Mã SV.'
+    })
   } else if (seenMaSv.has(student.maSv)) {
     issues.push({
       level: 'error',

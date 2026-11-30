@@ -74,9 +74,7 @@ export function normalizeEditorWeights(editor: EditorConfig): EditorConfig {
   const rows = editor.keHoachDanhGia.filter((row) => row.clo !== '__PLACEHOLDER__')
   if (rows.length === 0) return editor
 
-  const raw = rows.map((row) =>
-    Number.isFinite(row.trongSoPhanTram) ? row.trongSoPhanTram : 0
-  )
+  const raw = rows.map((row) => (Number.isFinite(row.trongSoPhanTram) ? row.trongSoPhanTram : 0))
   const total = raw.reduce((sum, value) => sum + value, 0)
   const weights = Math.abs(total - 100) <= 0.5 ? allocateIntegers(raw, 100) : roundIntegers(raw)
 

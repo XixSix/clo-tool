@@ -38,9 +38,7 @@ export function finalConfig(course: Course): Course {
  * trực tiếp (không có câu hỏi) thì không thể biểu diễn nhiều đề nên danh sách rỗng.
  */
 export function finalExamVariants(course: Course): string[] {
-  const ckCodes = new Set(
-    course.dotDanhGia.filter((dot) => dot.nhom === 'CK').map((dot) => dot.id)
-  )
+  const ckCodes = new Set(course.dotDanhGia.filter((dot) => dot.nhom === 'CK').map((dot) => dot.id))
   const variants = new Set<string>()
   for (const dot of course.dotDanhGia) {
     if (!ckCodes.has(dot.id)) continue

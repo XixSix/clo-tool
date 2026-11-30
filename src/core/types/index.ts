@@ -1,15 +1,15 @@
 /**
  * Barrel export cho toàn bộ Data Models & Interfaces của Core Engine
- * Quy chuẩn: Đại học Thành Đông (QĐ 450/QĐ-ĐHTĐ ngày 07/8/2024)
  *
  * Cấu trúc:
  * - course.ts        : Học phần, CLO, kế hoạch đánh giá và mã đề
- * - rule.ts          : Quy tắc nghiệp vụ & điểm danh (BusinessRules, AttendanceRule)
+ * - rule.ts          : Quy tắc nghiệp vụ & điểm danh
  * - student.ts       : Sinh viên và dữ liệu nhập điểm
- * - gradeSheet.ts    : Dữ liệu bảng điểm nhập vào đọc từ Excel (tách khỏi model nghiệp vụ)
- * - result.ts        : Kết quả tính điểm từng sinh viên/học phần (gồm điểm chuyên cần)
+ * - gradeSheet.ts    : Dữ liệu bảng điểm nhập vào đọc từ Excel
+ * - result.ts        : Kết quả tính điểm từng sinh viên/học phần
  * - analysis.ts      : Phân tích, thống kê và dữ liệu báo cáo
- * - validation.ts    : Issue/validation
+ * - issue.ts         : Issue dùng chung (validator, calculator, parser)
+ * - validation.ts    : Tên cũ `ValidationIssue` = alias của Issue
  * - phase.ts         : Giai đoạn nhập điểm (quá trình / cuối kỳ)
  */
 
@@ -19,5 +19,6 @@ export * from './student'
 export * from './gradeSheet'
 export * from './result'
 export * from './analysis'
+export * from './issue'
 export * from './validation'
 export * from './phase'

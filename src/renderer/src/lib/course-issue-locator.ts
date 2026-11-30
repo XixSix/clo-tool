@@ -70,9 +70,7 @@ export function locateIssues(issues: ValidationIssue[], editor: EditorConfig): L
   const located = emptyLocatedIssues()
 
   const cloCodes = new Set(editor.cloList.map((clo) => clo.maClo.trim()).filter(Boolean))
-  const dotCodes = new Set(
-    editor.keHoachDanhGia.map((row) => row.maDauDiem.trim()).filter(Boolean)
-  )
+  const dotCodes = new Set(editor.keHoachDanhGia.map((row) => row.maDauDiem.trim()).filter(Boolean))
   const questionCodes = new Set(editor.cauHoi.map((row) => row.maCotDiem.trim()).filter(Boolean))
   const ploCodes = new Set(editor.maTranPlo.map((row) => row.plo.trim()).filter(Boolean))
   const piCodes = new Set(editor.maTranPlo.map((row) => row.pi.trim()).filter(Boolean))
@@ -186,8 +184,7 @@ export function collectEditorIssues(editor: EditorConfig): ValidationIssue[] {
         level: 'error',
         scope: 'clo',
         targetId: 'maClo',
-        message:
-          'Mã CLO không được để trống — dòng có nội dung nhưng thiếu mã sẽ bị bỏ khi lưu.'
+        message: 'Mã CLO không được để trống — dòng có nội dung nhưng thiếu mã sẽ bị bỏ khi lưu.'
       })
     }
   }

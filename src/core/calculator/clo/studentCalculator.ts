@@ -2,13 +2,14 @@
  * Module điều phối quy trình đánh giá kết quả học tập cho 1 sinh viên.
  */
 
-import { calculateCellScores, type CellCalculationOptions } from './cellScoreCalculator'
+import { calculateCellScores } from './cellScoreCalculator'
 import { calculateCloResults, calculateGroupScores, calculateTbcClo } from './cloScoreCalculator'
 import { calculateCourseScores } from './courseScoreCalculator'
 import { calculatePloResults } from '../plo'
 import type {
+  AttendanceRule,
   Course,
-  ScoreIssue,
+  Issue,
   Student,
   StudentCourseResult,
   StudentCourseScoreRecord
@@ -31,12 +32,12 @@ export function evaluateStudent(
   student: Student,
   record: StudentCourseScoreRecord,
   course: Course,
-  options: CellCalculationOptions = {}
+  attendanceRules?: AttendanceRule[]
 ): StudentCourseResult {
-  const { dotResults, issues, hasMissingData, isAbsentFinal } = calculateCellScores(
+  const { dotResults, issues, hasMissingData, isAbsentFinal, attendance } = calculateCellScores(
     course,
     record,
-    options
+    attendanceRules
   )
 
   const cloResults = calculateCloResults(course, dotResults)
@@ -45,12 +46,13 @@ export function evaluateStudent(
   const courseScores = calculateCourseScores(course, dotResults, groupScores, cloResults)
   const plo = calculatePloResults(course, cloResults)
 
-  const canhBao: ScoreIssue[] = [...issues]
+  const canhBao: Issue[] = [...issues]
   if (courseScores.scoreDifferenceWarning) {
     canhBao.push({
-      mucDo: 'warning',
-      maLoi: 'SCORE_DIFFERENCE',
-      noiDung: courseScores.scoreDifferenceWarning
+      level: 'warning',
+      code: 'SCORE_DIFFERENCE',
+      scope: 'student',
+      message: courseScores.scoreDifferenceWarning
     })
   }
 
@@ -69,6 +71,8 @@ export function evaluateStudent(
     datHocPhan: courseScores.isPassedHp,
     vangThiCuoiKy: isAbsentFinal,
     thieuDuLieu: hasMissingData,
+    soVangKhongPhep: attendance.soVangKhongPhep,
+    soVangCoPhep: attendance.soVangCoPhep,
     canhBao
   }
 }

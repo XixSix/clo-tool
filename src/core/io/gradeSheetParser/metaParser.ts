@@ -1,13 +1,15 @@
-/**
- * Đọc phần thông tin lớp nằm phía trên bảng điểm.
- */
-
 import type ExcelJS from 'exceljs'
 import type { GradeSheetMeta } from '../../types'
-import { cellText, normalizeHeader } from '../../utils/excel'
+import { cellText, normalizeHeader } from '../../utils'
 import { META_LABELS } from './helpers'
 
-export function parseGradeSheetMeta(ws: ExcelJS.Worksheet, headerRow: number): GradeSheetMeta {
+/**
+ * Quét các dòng phía trên header để lấy thông tin lớp (học phần, lớp, GV, học kỳ...).
+ *
+ * Nhãn được so khớp sau chuẩn hoá với `META_LABELS`; giá trị là ô không rỗng đầu tiên
+ * trong 4 cột bên phải nhãn. Field nào xuất hiện trước thì giữ giá trị đầu tiên.
+ */
+export const parseGradeSheetMeta = (ws: ExcelJS.Worksheet, headerRow: number): GradeSheetMeta => {
   const meta: GradeSheetMeta = {}
 
   for (let r = 1; r < headerRow; r++) {

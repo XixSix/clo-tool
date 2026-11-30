@@ -137,9 +137,7 @@ export function ExportTab({
           </div>
           <div className="bg-muted rounded-lg p-3">
             <p className="text-muted-foreground text-[11px]">Quy mô</p>
-            <p className="text-xs">
-              {snapshot.students.length} sinh viên
-            </p>
+            <p className="text-xs">{snapshot.students.length} sinh viên</p>
           </div>
         </CardContent>
       </Card>

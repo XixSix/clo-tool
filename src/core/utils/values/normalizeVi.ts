@@ -1,5 +1,5 @@
-/** Bỏ dấu tiếng Việt, lowercase, bỏ mọi ký tự không phải chữ/số */
-export function normalizeHeader(raw: string): string {
+/** Bỏ dấu, lowercase, bỏ mọi ký tự không phải chữ/số: "Họ và tên" → "hovaten". */
+export const normalizeHeader = (raw: string): string => {
   if (!raw) return ''
   return raw
     .normalize('NFD')

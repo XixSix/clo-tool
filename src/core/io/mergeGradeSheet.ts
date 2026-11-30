@@ -110,7 +110,7 @@ export function mergeGradeSheets(
       }
       diem = {
         maDeTheoDauDiem,
-        diemCacCot,
+        diemCacCot
       }
       issues.push(...compareIdentity(processRow, finalRow, key, finalExcelRow))
     }

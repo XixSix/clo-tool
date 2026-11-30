@@ -31,7 +31,7 @@
    git push -u origin release/x.y.z
    ```
    `-X theirs` để né conflict khi `main` đã bị rebase; nhớ squash từ **nhánh `develop` local** chứ không phải `origin/develop` (ref remote có thể còn cũ).
-4. PR `release/x.y.z` → `main`, chọn **Rebase and merge**. Nếu trang compare của GitHub báo *"This comparison is taking too long to generate"* (lỗi phía GitHub, không phải nhánh hỏng) thì tạo/merge PR bằng REST API `POST /repos/:owner/:repo/pulls` với token Git Credential Manager — đừng chờ.
+4. PR `release/x.y.z` → `main`, chọn **Rebase and merge**. Nếu trang compare của GitHub báo _"This comparison is taking too long to generate"_ (lỗi phía GitHub, không phải nhánh hỏng) thì tạo/merge PR bằng REST API `POST /repos/:owner/:repo/pulls` với token Git Credential Manager — đừng chờ.
 5. Merge xong mới tag trên `main`, rồi push tag để kích hoạt workflow:
    ```bash
    git fetch origin && git tag vX.Y.Z <sha-main> && git push origin vX.Y.Z

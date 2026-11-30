@@ -7,7 +7,10 @@
 
 import { describe, expect, it } from 'vitest'
 import { validateCourse } from '@core/validator/course'
-import type { CourseConfig, EditorConfig } from '../src/renderer/src/components/screens/courses/course-editor-types'
+import type {
+  CourseConfig,
+  EditorConfig
+} from '../src/renderer/src/components/screens/courses/course-editor-types'
 import {
   courseToEditor,
   editorConfigToCourse,
@@ -102,9 +105,7 @@ describe('collectEditorIssues', () => {
     const row = editor.keHoachDanhGia[0]
     row.clo = ''
     const issues = collectEditorIssues(editor)
-    expect(
-      issues.some((i) => i.scope === 'assessment' && i.targetId === row.maDauDiem)
-    ).toBe(true)
+    expect(issues.some((i) => i.scope === 'assessment' && i.targetId === row.maDauDiem)).toBe(true)
   })
 
   it('dòng ma trận thiếu PLO hoặc PI bị cảnh báo', () => {

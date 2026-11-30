@@ -1,14 +1,12 @@
-/**
- * Hằng số và tiện ích dùng chung cho parser điểm thô.
- */
-
 import type ExcelJS from 'exceljs'
 import type { Course, GradeSheetMeta } from '../../types'
-import { cellText, normalizeHeader } from '../../utils/excel'
+import { cellText, normalizeHeader } from '../../utils'
 import { scoreColumns } from '../../utils/courseModel'
 
+/** Cột bắt buộc của mọi file điểm thô; cột họ tên gộp ("Họ và tên") không được thay cho Ho/Ten. */
 export const BASE_COLUMNS = ['TT', 'Ma_SV', 'Ho', 'Ten', 'Ngay_Sinh', 'Ghi_Chu']
 
+/** Nhãn thông tin lớp ở phía trên bảng điểm (đã chuẩn hoá) → field trong `GradeSheetMeta`. */
 export const META_LABELS: { key: keyof GradeSheetMeta; patterns: string[] }[] = [
   { key: 'tenHocPhan', patterns: ['hocphan', 'tenhocphan'] },
   { key: 'maHp', patterns: ['mahocphan', 'mahp'] },
@@ -18,8 +16,8 @@ export const META_LABELS: { key: keyof GradeSheetMeta; patterns: string[] }[] = 
   { key: 'namHoc', patterns: ['namhoc'] }
 ]
 
-/** Danh sách cột điểm cần có, giữ thứ tự xuất hiện trong Course. */
-export function scoreColumnsFromConfig(course: Course): string[] {
+/** Cột điểm cần có trong file, suy ra từ cấu hình Course (thứ tự khai báo). */
+export const scoreColumnsFromConfig = (course: Course): string[] => {
   return scoreColumns(course)
 }
 
@@ -32,12 +30,16 @@ export function scoreColumnsFromConfig(course: Course): string[] {
 export const VALID_ATTENDANCE_HEADER =
   /^(buổi\s+\d+(\s*\(\d{1,2}\/\d{1,2}\))?|buoi\s+\d+(\s*\(\d{1,2}\/\d{1,2}\))?|\d{1,2}\/\d{1,2})$/i
 
-export function isAttendanceHeader(header: string): boolean {
+/** Cột buổi điểm danh đúng quy cách (3 định dạng ở `VALID_ATTENDANCE_HEADER`). */
+export const isAttendanceHeader = (header: string): boolean => {
   return VALID_ATTENDANCE_HEADER.test(header.trim())
 }
 
-/** Phát hiện cột điểm danh sai quy cách để ném lỗi rõ ràng. */
-export function isInvalidAttendanceHeader(header: string): boolean {
+/**
+ * Nhận diện cột "trông như điểm danh nhưng sai quy cách" để báo lỗi rõ thay vì bỏ qua:
+ * "Buổi1" (thiếu khoảng trắng), "Tiết 3", "Tuần 5", "28-10", "28/10/2026".
+ */
+export const isInvalidAttendanceHeader = (header: string): boolean => {
   const trimmed = header.trim()
   if (isAttendanceHeader(trimmed)) return false
   const norm = normalizeHeader(trimmed)
@@ -48,26 +50,29 @@ export function isInvalidAttendanceHeader(header: string): boolean {
   return false
 }
 
-/** Đọc ô theo tên cột đã map; trả undefined nếu cột không có trong file. */
-export function columnCell(
+/** Đọc ô theo tên cột đã map (chỉ số 0-based) → ô Excel (1-based); undefined nếu file không có cột. */
+export const columnCell = (
   row: ExcelJS.Row,
   mapping: Record<string, number>,
   column: string
-): ExcelJS.Cell | undefined {
+): ExcelJS.Cell | undefined => {
   const index = mapping[column]
   return index === undefined ? undefined : row.getCell(index + 1)
 }
 
-/** Mã SV thay thế cho dòng thiếu mã, giữ đúng quy ước cũ. */
-export function missingMaSv(row: number): string {
+/** Mã SV giả cho dòng thiếu mã; kèm số dòng để không trùng giữa các SV. */
+export const missingMaSv = (row: number): string => {
   return `__MISSING_${row}`
 }
 
-/** Ghép họ/tên từ các cột Ho, Ten, Ho_Ten; điền khuyết nếu thiếu cột. */
-export function parseStudentName(
+/**
+ * Ghép họ/tên từ cột Ho, Ten riêng.
+ * Nếu mapping có cột gộp `Ho_Ten` thì tách từ cuối làm tên và phần đầu làm họ.
+ */
+export const parseStudentName = (
   row: ExcelJS.Row,
   mapping: Record<string, number>
-): { ho: string; ten: string; hoTen: string } {
+): { ho: string; ten: string; hoTen: string } => {
   const ho = cellText(columnCell(row, mapping, 'Ho')).trim()
   const ten = cellText(columnCell(row, mapping, 'Ten')).trim()
   const hoTenFull = cellText(columnCell(row, mapping, 'Ho_Ten')).trim()

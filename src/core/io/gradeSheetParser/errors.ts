@@ -1,12 +1,12 @@
-/**
- * Lỗi cấu trúc khi đọc file điểm thô.
- *
- * Parser chỉ ném lỗi khi không thể đọc dữ liệu; lỗi nghiệp vụ vẫn thuộc validator.
- */
+import type { IssueCode } from '../../types'
 
+/** Lỗi cấu trúc khi đọc file điểm thô; lỗi nghiệp vụ (ngưỡng, trọng số...) vẫn thuộc validator. */
 export class GradeSheetParseError extends Error {
-  constructor(message: string) {
+  readonly code: IssueCode
+
+  constructor(message: string, code: IssueCode = 'PARSE_ERROR') {
     super(message)
     this.name = 'GradeSheetParseError'
+    this.code = code
   }
 }

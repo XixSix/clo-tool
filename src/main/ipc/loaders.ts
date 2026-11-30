@@ -16,7 +16,10 @@ export interface LoadedGradeSheet {
   issues: ValidationIssue[]
 }
 
-export async function loadGradeSheet(course: Course, gradeSheetPath: string): Promise<LoadedGradeSheet> {
+export async function loadGradeSheet(
+  course: Course,
+  gradeSheetPath: string
+): Promise<LoadedGradeSheet> {
   const file = await parseGradeSheet(gradeSheetPath, course)
   const issues = validateGradeSheet(course, file)
 

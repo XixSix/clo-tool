@@ -54,9 +54,7 @@ export function parseCourseDraft(raw: string | null): CourseDraft | null {
     }
 
     const meta =
-      parsed.meta && typeof parsed.meta === 'object'
-        ? (parsed.meta as CourseDraftMeta)
-        : {}
+      parsed.meta && typeof parsed.meta === 'object' ? (parsed.meta as CourseDraftMeta) : {}
     const savedAt = typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date(0).toISOString()
 
     return { editor: editor as EditorConfig, meta, savedAt }

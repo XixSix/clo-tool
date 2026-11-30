@@ -1,10 +1,7 @@
 import { useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
 import { newSessionId } from '@renderer/hooks/workspace'
 import type { SemesterOption } from '@renderer/lib/semester'
-import type {
-  CourseFormField,
-  CourseFormValues
-} from '@renderer/lib/course-form-validation'
+import type { CourseFormField, CourseFormValues } from '@renderer/lib/course-form-validation'
 import type { SessionDto } from '../../../shared/ipc'
 
 export type CourseFormState = CourseFormValues & {
@@ -52,7 +49,9 @@ export function useCourseForm(): {
     setTouched((t) => ({ ...t, [key]: true }))
   }
 
-  function field<K extends keyof CourseFormState>(key: K): {
+  function field<K extends keyof CourseFormState>(
+    key: K
+  ): {
     value: string
     onChange: (e: ChangeEvent<HTMLInputElement>) => void
     onBlur: () => void

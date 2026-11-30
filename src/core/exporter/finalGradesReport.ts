@@ -12,11 +12,7 @@
 
 import ExcelJS from 'exceljs'
 import { numberToWordsVi } from '../utils/numberToWordsVi'
-import {
-  calculateGroupScores,
-  calculatePhaseCloScores,
-  computeAttendanceScores
-} from '../calculator'
+import { calculateGroupScores, calculatePhaseCloScores } from '../calculator'
 import { roundHalfUp } from '../rules'
 import { allCloMappings, cloIdsByGroup } from '../utils/courseModel'
 import type {
@@ -298,19 +294,9 @@ function buildCourseGradeSheet(
 
   styleHeaderRow(ws, headerRow, colCount)
 
-  const attendance = rawFile
-    ? computeAttendanceScores(
-        rawFile.sinhVien.map((row) => ({
-          maSv: row.sinhVien.maSv,
-          marks: Object.entries(row.diemDanh ?? {}).map(([tenBuoi, kyHieu]) => ({
-            buoiDiemDanhId: tenBuoi,
-            kyHieu
-          }))
-        }))
-      )
-    : { scores: [], byMaSv: {} as Record<string, number>, issues: [] }
-  const attendanceMap = new Map(attendance.scores.map((a) => [a.maSv, a]))
-  const symbolsBySv = new Map(rawFile?.sinhVien.map((r) => [r.sinhVien.maSv, r.diemDanh ?? {}]) ?? [])
+  const symbolsBySv = new Map(
+    rawFile?.sinhVien.map((r) => [r.sinhVien.maSv, r.diemDanh ?? {}]) ?? []
+  )
 
   let rowNumber = headerRow + 1
   for (const { student, result } of rows) {
@@ -327,9 +313,8 @@ function buildCourseGradeSheet(
       row.getCell(firstSessionColumn + idx).value = symbols[label] ?? ''
     })
 
-    const att = attendanceMap.get(student.maSv)
     const groupScores = calculateGroupScores(course, result.dotDanhGia)
-    row.getCell(tailStart).value = att ? att.soVangKhongPhep + att.soVangCoPhep : ''
+    row.getCell(tailStart).value = result.soVangKhongPhep + result.soVangCoPhep
     row.getCell(tailStart + 1).value = groupScores.groupScores.CC.score
     row.getCell(tailStart + 2).value = groupScores.groupScores.GK.score
     row.getCell(tailStart + 3).value = groupScores.groupScores.CK.score
@@ -509,7 +494,7 @@ function buildSummarySheet(wb: ExcelJS.Workbook, course: Course, report: Evaluat
       report.sinhVien.reduce((sum, s) => sum + s.tbcClo, 0) / Math.max(1, report.sinhVien.length),
       1
     )}`,
-    ...summary.canhBao
+    ...summary.canhBao.map((issue) => issue.message)
   ]
   for (const text of info) {
     ws.mergeCells(rowNumber, 1, rowNumber, 8)
@@ -640,7 +625,7 @@ function buildWarningSheet(
       )
     }
     for (const issue of result.canhBao) {
-      pushRow('warning', student.maSv, `SV ${student.hoTen} (${student.maSv}): ${issue.noiDung}`)
+      pushRow('warning', student.maSv, `SV ${student.hoTen} (${student.maSv}): ${issue.message}`)
     }
     for (const clo of result.clo) {
       if (clo.diem < nguongDatClo) {

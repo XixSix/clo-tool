@@ -16,7 +16,13 @@ import {
   writeGradeSheetTemplate
 } from '@core/index'
 import { buildMockClass, buildMockCourse, MOCK_SESSION_LABELS } from './fixtures/mockClass'
-import type { Course, EvaluationReport, GradeSheetData, Student, StudentCourseResult } from '@core/types'
+import type {
+  Course,
+  EvaluationReport,
+  GradeSheetData,
+  Student,
+  StudentCourseResult
+} from '@core/types'
 
 let dir: string
 let course: Course
@@ -64,7 +70,9 @@ describe('Pipeline end-to-end: Course + Điểm thô → Kết quả', () => {
   it('đọc và tính đủ 32 sinh viên, không có lỗi dữ liệu', () => {
     expect(result.sinhVien).toHaveLength(32)
     expect(validateCourse(course).filter((i) => i.level === 'error')).toHaveLength(0)
-    expect(validateGradeSheet(course, gradeSheetFile).filter((i) => i.level === 'error')).toHaveLength(0)
+    expect(
+      validateGradeSheet(course, gradeSheetFile).filter((i) => i.level === 'error')
+    ).toHaveLength(0)
   })
 
   it('điểm CLO2 của SV đầu tiên khớp công thức QĐ450', () => {

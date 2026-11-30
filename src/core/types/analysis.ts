@@ -6,6 +6,7 @@
  * Kết quả chi tiết của từng sinh viên nằm trong result.ts.
  */
 
+import type { Issue } from './issue'
 import type { StudentCourseResult } from './result'
 
 /** Thống kê một CLO trong toàn lớp. */
@@ -51,7 +52,7 @@ export interface ClassEvaluationSummary {
   clo: CLOStatistics[]
   plo: PLOStatistics[]
   hocPhan: CourseStatistics
-  canhBao: string[]
+  canhBao: Issue[]
 }
 
 /** Dữ liệu đầy đủ dùng cho phân tích và xuất báo cáo học phần. */

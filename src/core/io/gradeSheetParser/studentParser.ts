@@ -4,26 +4,39 @@
 
 import type ExcelJS from 'exceljs'
 import type { SheetStudentRow } from '../../types'
-import { cellText, parseNumber } from '../../utils/excel'
+import { cellText, parseNumber } from '../../utils'
 import { GradeSheetParseError } from './errors'
 import { columnCell, missingMaSv, parseStudentName } from './helpers'
 import type { AttendanceColumn, ParsedStudentRows } from './types'
 
 export interface ParseStudentRowsOptions {
   ws: ExcelJS.Worksheet
+  /** Tên cột chuẩn -> chỉ số cột (0-based) */
   mapping: Record<string, number>
+  /** Các cột điểm sẽ đọc vào `diemCacCot`, khoá là tên cột */
   scoreColumns: string[]
+  /** Dòng Excel (1-based) bắt đầu đọc SV */
   firstStudentRow: number
+  /** Cột điểm danh đã phát hiện; rỗng nghĩa là file không có điểm danh */
   attendanceColumns: AttendanceColumn[]
 }
 
-export function parseStudentRows({
+/**
+ * Đọc từng dòng SV: thông tin cá nhân, điểm các cột, ký hiệu điểm danh.
+ *
+ * Quy ước ô điểm: trống → `null` (Quyết định #9: tính 0 điểm), "VT" → `'VT'` (vắng thi),
+ * còn lại phải là số. Dòng không có mã SV và họ tên bị bỏ qua; dòng ghi chú (ô mã SV gộp)
+ * cũng bị bỏ qua. SV thiếu mã SV nhận mã giả `__MISSING_<dòng>`.
+ *
+ * @throws GradeSheetParseError khi một ô điểm không phải số/"VT" (báo kèm dòng và tên cột).
+ */
+export const parseStudentRows = ({
   ws,
   mapping,
   scoreColumns,
   firstStudentRow,
   attendanceColumns
-}: ParseStudentRowsOptions): ParsedStudentRows {
+}: ParseStudentRowsOptions): ParsedStudentRows => {
   const students: SheetStudentRow[] = []
   const studentExcelRows: number[] = []
 

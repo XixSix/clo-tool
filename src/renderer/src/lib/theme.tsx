@@ -2,7 +2,8 @@ import React, { createContext, useContext, useEffect, useState } from 'react'
 
 export type Theme = 'light' | 'dark'
 
-export type ColorTheme = 'default' | 'cappuccino' | 'night-sands' | 'amber-obsidian' | 'magma-obsidian'
+export type ColorTheme =
+  'default' | 'cappuccino' | 'night-sands' | 'amber-obsidian' | 'magma-obsidian'
 
 export interface ColorThemeOption {
   id: ColorTheme

@@ -5,7 +5,7 @@
  */
 
 import Decimal from 'decimal.js'
-import { roundStep } from '../../rules'
+import { roundStep, weightedMeanOf } from '../../rules'
 import { numberToWordsVi } from '../../utils/numberToWordsVi'
 import { componentsByGroup } from '../../utils/courseModel'
 import type { AssessmentGroup, AssessmentResult, CLOResult, Course } from '../../types'
@@ -29,10 +29,6 @@ export interface GroupScoreResult {
   tbQuaTrinh?: number
 }
 
-function round(value: number, course: Course): number {
-  return roundStep(value, course.quyTac.cheDoLamTron, 1)
-}
-
 /** Trọng số của một ô (đợt, CLO) trong toàn học phần. */
 function cellWeight(dotWeightPercent: number, tyLePhanBo: number): Decimal {
   return new Decimal(dotWeightPercent).mul(tyLePhanBo).div(100)
@@ -51,8 +47,7 @@ function weightedCloAcross(
   const result: Record<string, number> = {}
 
   for (const clo of course.cloList) {
-    let sum = new Decimal(0)
-    let totalWeight = new Decimal(0)
+    const samples: { value: number; weight: Decimal }[] = []
 
     for (const dot of course.dotDanhGia) {
       if (filterGroup && !filterGroup.includes(dot.nhom)) continue
@@ -63,12 +58,14 @@ function weightedCloAcross(
       const cell = dotResult.clo.find((c) => c.cloId === clo.id)
       if (!cell) continue
 
-      const w = cellWeight(dot.trongSoPhanTram, mapping.tyLePhanBo)
-      sum = sum.add(w.mul(cell.diem))
-      totalWeight = totalWeight.add(w)
+      samples.push({
+        value: cell.diem,
+        weight: cellWeight(dot.trongSoPhanTram, mapping.tyLePhanBo)
+      })
     }
 
-    if (totalWeight.gt(0)) result[clo.id] = round(sum.div(totalWeight).toNumber(), course)
+    const { value, totalWeight } = weightedMeanOf(samples, course.quyTac.cheDoLamTron)
+    if (totalWeight.gt(0)) result[clo.id] = value
   }
 
   return result
@@ -105,25 +102,29 @@ export function calculateGroupScores(
     let sumGroup = new Decimal(0)
 
     for (const cloId of cloCodes) {
-      let sum = new Decimal(0)
-      let totalWeight = new Decimal(0)
+      const samples: { value: number; weight: Decimal }[] = []
       for (const dot of dots) {
         const mapping = dot.cloList.find((m) => m.cloId === cloId)
         if (!mapping) continue
         const cell = byDotId.get(dot.id)?.clo.find((c) => c.cloId === cloId)
         if (!cell) continue
-        const w = cellWeight(dot.trongSoPhanTram, mapping.tyLePhanBo)
-        sum = sum.add(w.mul(cell.diem))
-        totalWeight = totalWeight.add(w)
+        samples.push({
+          value: cell.diem,
+          weight: cellWeight(dot.trongSoPhanTram, mapping.tyLePhanBo)
+        })
       }
-      const score = totalWeight.gt(0) ? round(sum.div(totalWeight).toNumber(), course) : 0
+      const { value, totalWeight } = weightedMeanOf(samples, course.quyTac.cheDoLamTron)
+      const score = totalWeight.gt(0) ? value : 0
       cloScores[cloId] = score
       sumGroup = sumGroup.add(score)
     }
 
     groupScores[group] = {
       nhom: group,
-      score: cloCodes.length > 0 ? round(sumGroup.div(cloCodes.length).toNumber(), course) : 0,
+      score:
+        cloCodes.length > 0
+          ? roundStep(sumGroup.div(cloCodes.length).toNumber(), course.quyTac.cheDoLamTron)
+          : 0,
       cloCodes,
       cloScores
     }
@@ -131,9 +132,9 @@ export function calculateGroupScores(
 
   let tbQuaTrinh: number | undefined
   if (groupScores.CC.score > 0 || groupScores.GK.score > 0) {
-    tbQuaTrinh = round(
+    tbQuaTrinh = roundStep(
       new Decimal(groupScores.CC.score).add(groupScores.GK.score).div(2).toNumber(),
-      course
+      course.quyTac.cheDoLamTron
     )
   }
 
@@ -151,7 +152,7 @@ export function calculateTbcClo(course: Course, cloResults: CLOResult[]): TbcClo
     count++
   }
 
-  const tbcClo = count > 0 ? round(sum.div(count).toNumber(), course) : 0
+  const tbcClo = count > 0 ? roundStep(sum.div(count).toNumber(), course.quyTac.cheDoLamTron) : 0
   return {
     tbcClo,
     tbcCloInWords: numberToWordsVi(tbcClo, 1, true)

@@ -2,7 +2,10 @@
 
 import type { Course } from '../types'
 import { writeWorkbook } from '../utils/excel'
-import { buildGradeSheetWorkbook, type GradeSheetTemplateOptions } from './gradeSheetTemplateGenerator'
+import {
+  buildGradeSheetWorkbook,
+  type GradeSheetTemplateOptions
+} from './gradeSheetTemplateGenerator'
 
 export { buildGradeSheetWorkbook } from './gradeSheetTemplateGenerator'
 export type { GradeSheetTemplateOptions } from './gradeSheetTemplateGenerator'

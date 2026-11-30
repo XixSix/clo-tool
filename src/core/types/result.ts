@@ -10,26 +10,7 @@
  */
 
 import type { AssessmentGroup } from './course'
-
-/** Cảnh báo hoặc lỗi phát sinh trong quá trình tính điểm. */
-export interface ScoreIssue {
-  mucDo: 'warning' | 'error'
-  maLoi: string
-  noiDung: string
-  dotDanhGiaId?: string
-  cauHoiId?: string
-  cloId?: string
-}
-
-/** Điểm chuyên cần tính được từ ký hiệu điểm danh của một sinh viên. */
-export interface AttendanceScore {
-  maSv: string
-  score: number
-  soBuoi: number
-  soVangKhongPhep: number
-  soVangCoPhep: number
-  symbolsLa: string[]
-}
+import type { Issue } from './issue'
 
 /** Điểm của một CLO trong một đợt đánh giá. */
 export interface AssessmentCLOScore {
@@ -96,5 +77,9 @@ export interface StudentCourseResult {
   datHocPhan: boolean
   vangThiCuoiKy: boolean
   thieuDuLieu: boolean
-  canhBao: ScoreIssue[]
+  /** Số buổi vắng không phép, cộng dồn các đợt điểm danh. */
+  soVangKhongPhep: number
+  /** Số buổi vắng có phép, cộng dồn các đợt điểm danh. */
+  soVangCoPhep: number
+  canhBao: Issue[]
 }

@@ -1,19 +1,25 @@
-/**
- * Đọc hàng "Điểm tối đa" ngay dưới header (nếu có).
- */
-
 import type ExcelJS from 'exceljs'
 import type { Course } from '../../types'
-import { cellText, parseNumber } from '../../utils/excel'
+import { cellText, parseNumber } from '../../utils'
 import { maxScoreByColumn } from '../../utils/courseModel'
 import type { DeclaredMaxScoreResult } from './types'
 
-export function parseDeclaredMaxScores(
+/**
+ * Đọc hàng "Điểm tối đa" nằm ngay dưới header, nếu nhận diện được.
+ *
+ * Hàng đó chỉ được coi là hàng max khi có căn cứ:
+ * - có ô chứa chữ "tối đa", hoặc
+ * - ô cột 1 (TT) trống và **mọi** cột điểm khai báo trong Course đều có số hợp lệ.
+ *
+ * Chỉ đọc các cột có trong `maxScoreByColumn`; ô trống/không phải số thì bỏ qua.
+ * Nếu có hàng max, dòng SV đầu tiên lùi xuống 1.
+ */
+export const parseDeclaredMaxScores = (
   ws: ExcelJS.Worksheet,
   headerRow: number,
   course: Course,
   mapping: Record<string, number>
-): DeclaredMaxScoreResult {
+): DeclaredMaxScoreResult => {
   const scores: Record<string, number> = {}
   let firstStudentRow = headerRow + 1
 

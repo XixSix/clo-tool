@@ -189,10 +189,6 @@ export interface ProcessedStudentResultView {
   issues: ValidationIssue[]
 }
 
-function toIssue(issue: StudentCourseResult['canhBao'][number]): ValidationIssue {
-  return { level: issue.mucDo, scope: 'student', targetId: issue.maLoi, message: issue.noiDung }
-}
-
 /** Ghép Student + StudentCourseResult thành dòng kết quả phẳng để hiển thị. */
 export function toStudentView(
   student: Student,
@@ -258,15 +254,15 @@ export function toStudentView(
     courseScore: result.diemHocPhan,
     courseScoreQd450: result.diemHocPhanQd450 ?? result.diemHocPhan,
     courseScoreRawPoints: result.diemHocPhanRawPoints ?? result.diemHocPhan,
-    scoreDifferenceWarning: result.canhBao.find((issue) => issue.maLoi === 'SCORE_DIFFERENCE')
-      ?.noiDung,
+    scoreDifferenceWarning: result.canhBao.find((issue) => issue.code === 'SCORE_DIFFERENCE')
+      ?.message,
 
     ploScores,
 
     isPassedHp: result.datHocPhan,
     isAbsentFinal: result.vangThiCuoiKy,
     hasMissingData: result.thieuDuLieu,
-    issues: result.canhBao.map(toIssue)
+    issues: result.canhBao
   }
 }
 
@@ -380,6 +376,6 @@ export function toSummaryView(
       min: summary.hocPhan.thapNhat,
       max: summary.hocPhan.caoNhat
     },
-    generalWarnings: summary.canhBao
+    generalWarnings: summary.canhBao.map((issue) => issue.message)
   }
 }

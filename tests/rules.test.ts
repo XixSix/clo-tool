@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import {
-  roundHalfUp,
-  roundStep,
-  DEFAULT_BUSINESS_RULES
-} from '@core/rules'
+import { roundHalfUp, roundStep, DEFAULT_BUSINESS_RULES } from '@core/rules'
 
 describe('Rules & Math Module', () => {
   describe('Làm tròn HALF_UP bằng decimal.js', () => {

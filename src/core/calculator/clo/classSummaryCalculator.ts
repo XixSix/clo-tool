@@ -10,6 +10,7 @@ import type {
   ClassEvaluationSummary,
   Course,
   CourseStatistics,
+  Issue,
   StudentCourseResult
 } from '../../types'
 
@@ -68,17 +69,30 @@ export function calculateClassSummary(
     caoNhat: courseScores.length > 0 ? Math.max(...courseScores) : 0
   }
 
-  const canhBao: string[] = []
+  const canhBao: Issue[] = []
   if (tongSinhVien < rules.nguongCoMauN) {
-    canhBao.push(`Quy mô lớp N = ${tongSinhVien} < ${rules.nguongCoMauN} sinh viên.`)
+    canhBao.push({
+      level: 'warning',
+      code: 'CLASS_SMALL_SAMPLE',
+      scope: 'course_info',
+      message: `Quy mô lớp N = ${tongSinhVien} < ${rules.nguongCoMauN} sinh viên.`
+    })
   }
   if (soSinhVienThieuDuLieu > 0) {
-    canhBao.push(`Có ${soSinhVienThieuDuLieu} sinh viên chưa nhập đủ điểm.`)
+    canhBao.push({
+      level: 'warning',
+      code: 'CLASS_MISSING_DATA',
+      scope: 'course_info',
+      message: `Có ${soSinhVienThieuDuLieu} sinh viên chưa nhập đủ điểm.`
+    })
   }
   if (soSinhVienVangThi > 0) {
-    canhBao.push(
-      `Có ${soSinhVienVangThi} sinh viên vắng thi cuối kỳ (đã tính vào mẫu số tỷ lệ đạt với điểm 0).`
-    )
+    canhBao.push({
+      level: 'warning',
+      code: 'CLASS_ABSENT_FINAL',
+      scope: 'course_info',
+      message: `Có ${soSinhVienVangThi} sinh viên vắng thi cuối kỳ (đã tính vào mẫu số tỷ lệ đạt với điểm 0).`
+    })
   }
 
   return {

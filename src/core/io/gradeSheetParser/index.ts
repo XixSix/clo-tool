@@ -1,18 +1,3 @@
-/**
- * Đọc file điểm thô của lớp (.xlsx) → GradeSheetData.
- *
- * Mỗi phần việc nằm trong một module riêng:
- * - metaParser: thông tin lớp
- * - headerParser: dò tiêu đề + cột điểm
- * - attendanceParser: cột điểm danh
- * - maxScoreParser: hàng "Điểm tối đa"
- * - studentParser: dữ liệu sinh viên
- * - toStudentRecords: chuyển GradeSheetData → Student + StudentCourseScoreRecord
- *
- * Parser chỉ chịu trách nhiệm đọc dữ liệu; lỗi cấu trúc hoặc ô không parse được
- * sẽ ném `GradeSheetParseError` thay vì trả về issue cho validator.
- */
-
 import type { Course, GradeSheetData } from '../../types'
 import { findSheet, readWorkbook } from '../../utils/excel'
 import { parseAttendanceColumns } from './attendanceParser'
@@ -25,7 +10,20 @@ import { parseStudentRows } from './studentParser'
 export * from './errors'
 export * from './toStudentRecords'
 
-export async function parseGradeSheet(filePath: string, course: Course): Promise<GradeSheetData> {
+/**
+ * Đọc file điểm thô (.xlsx) thành `GradeSheetData`.
+ *
+ * Chọn sheet theo thứ tự: `NHAP_LIEU` → `NHAP_LIEU_GV` → sheet đầu tiên.
+ * Sau đó dò header, bắt buộc đủ cột điểm của Course (ném lỗi nếu thiếu), đọc thông tin lớp,
+ * hàng "Điểm tối đa" (nếu có), toàn bộ dòng SV và cột điểm danh.
+ *
+ * @throws GradeSheetParseError khi file không có sheet, không có header, thiếu cột điểm
+ *   hoặc không đọc được SV nào.
+ */
+export const parseGradeSheet = async (
+  filePath: string,
+  course: Course
+): Promise<GradeSheetData> => {
   const wb = await readWorkbook(filePath)
   const ws = findSheet(wb, 'NHAP_LIEU') ?? findSheet(wb, 'NHAP_LIEU_GV') ?? wb.worksheets[0]
 

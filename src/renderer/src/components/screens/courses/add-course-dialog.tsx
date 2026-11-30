@@ -13,10 +13,7 @@ import { Input } from '@renderer/components/ui/input'
 import { useCourseForm } from '@renderer/hooks/use-course-form'
 import type { SessionDto } from '../../../../../shared/ipc'
 import { SemesterPicker } from '@renderer/components/screens/courses/semester-picker'
-import {
-  validateCourseForm,
-  type CourseFormField
-} from '@renderer/lib/course-form-validation'
+import { validateCourseForm, type CourseFormField } from '@renderer/lib/course-form-validation'
 
 const FIELD_IDS: Record<CourseFormField, string> = {
   maHp: 'ma-hp',

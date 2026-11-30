@@ -28,10 +28,7 @@ describe('validateCourseForm', () => {
   })
 
   it('phát hiện mã trùng sau trim + uppercase', () => {
-    const errors = validateCourseForm(
-      { ...validForm, maHp: ' ktlt101 ' },
-      ['KTLT101', 'THDC201']
-    )
+    const errors = validateCourseForm({ ...validForm, maHp: ' ktlt101 ' }, ['KTLT101', 'THDC201'])
     expect(errors.maHp).toContain('KTLT101')
   })
 

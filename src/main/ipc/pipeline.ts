@@ -1,11 +1,7 @@
 import { ipcMain } from 'electron'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import {
-  buildStudentRecords,
-  calculateEvaluation,
-  writeFinalGradesReport
-} from '@core/index'
+import { buildStudentRecords, calculateEvaluation, writeFinalGradesReport } from '@core/index'
 import type { Course, GradeSheetData, ValidationIssue } from '@core/types'
 import type { CloStatDto, RunResultDto, RunSnapshotDto } from '../../shared/ipc'
 import { errorMessage, hasErrors, toIssueDto } from './common'

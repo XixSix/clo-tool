@@ -1,7 +1,7 @@
 import { ipcMain } from 'electron'
 import type { GradeSheetSummaryDto } from '../../shared/ipc'
 import type { Course } from '@core/types/course'
-import { allQuestions } from '@core/index'
+import { allQuestions, GradeSheetParseError } from '@core/index'
 import { errorMessage, hasErrors, toIssueDto } from './common'
 import { loadGradeSheet } from './loaders'
 
@@ -36,6 +36,7 @@ export function registerGradeSheetHandlers(): void {
           hasErrors: hasErrors(gradeSheet.issues)
         }
       } catch (error) {
+        const message = errorMessage(error, 'Lỗi không xác định khi đọc điểm thô.')
         return {
           ok: false,
           filePath: gradeSheetPath,
@@ -43,9 +44,16 @@ export function registerGradeSheetHandlers(): void {
           sessionCount: 0,
           missingDataCount: 0,
           absentFinalCount: 0,
-          issues: [],
+          issues: [
+            {
+              level: 'error',
+              code: error instanceof GradeSheetParseError ? error.code : 'PARSE_ERROR',
+              scope: 'grade_sheet',
+              message
+            }
+          ],
           hasErrors: true,
-          error: errorMessage(error, 'Lỗi không xác định khi đọc điểm thô.')
+          error: message
         }
       }
     }

@@ -6,6 +6,7 @@ export { hasErrors } from '@core/validator/helpers'
 export function toIssueDto(issue: ValidationIssue): IssueDto {
   return {
     level: issue.level,
+    code: issue.code,
     scope: issue.scope,
     targetId: issue.targetId,
     row: issue.row,

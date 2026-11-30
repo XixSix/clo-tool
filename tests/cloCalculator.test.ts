@@ -90,9 +90,9 @@ describe('CLO Calculator Engine', () => {
       // 0,02*10 + 0,02*7,5 + 0,18*7,033 + 0,18*6,4 + 0,6*5,9 = 6,308 -> 6.3
       // Lệch 0,4 so với QĐ450 (6.7) nên phải có cảnh báo.
       expect(hung.diemHocPhanRawPoints).toBe(6.3)
-      const warning = hung.canhBao.find((issue) => issue.maLoi === 'SCORE_DIFFERENCE')
+      const warning = hung.canhBao.find((issue) => issue.code === 'SCORE_DIFFERENCE')
       expect(warning).toBeDefined()
-      expect(warning?.noiDung).toContain('lệch')
+      expect(warning?.message).toContain('lệch')
     })
   })
 

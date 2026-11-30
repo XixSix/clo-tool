@@ -62,7 +62,9 @@ export function StepGradeSheetCard({
               <StatBox value={gradeSheet.missingDataCount} label="SV thiếu điểm" tone="warning" />
             </div>
             <IssueList issues={gradeSheet.issues} />
-            {gradeSheet.error ? <p className="text-destructive text-xs">{gradeSheet.error}</p> : null}
+            {gradeSheet.error ? (
+              <p className="text-destructive text-xs">{gradeSheet.error}</p>
+            ) : null}
           </div>
         ) : null}
       </CardContent>

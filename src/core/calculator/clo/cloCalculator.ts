@@ -5,8 +5,8 @@
 
 import { calculateClassSummary } from './classSummaryCalculator'
 import { emptyScoreRecord, evaluateStudent } from './studentCalculator'
-import type { CellCalculationOptions } from './cellScoreCalculator'
 import type {
+  AttendanceRule,
   Course,
   EvaluationReport,
   Student,
@@ -21,7 +21,7 @@ export function calculateEvaluation(
   course: Course,
   students: Student[],
   records: StudentCourseScoreRecord[],
-  options: CellCalculationOptions = {}
+  attendanceRules?: AttendanceRule[]
 ): EvaluationReport {
   const recordByStudent = new Map<string, StudentCourseScoreRecord>()
   for (const record of records) {
@@ -34,7 +34,7 @@ export function calculateEvaluation(
       student,
       recordByStudent.get(student.id) ?? emptyScoreRecord(student, course),
       course,
-      options
+      attendanceRules
     )
   )
 
