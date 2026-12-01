@@ -291,7 +291,7 @@ export function PlanWizard({
       const isCc = dot.nhom === 'CC'
       const cau = isCc
         ? `CC ${existing.length + 1}`
-        : `Câu ${existing.filter((q) => (q.maDe || 'ALL') === maDe).length + 1}`
+        : `Câu ${existing.filter((q) => (q.maDe?.trim() || '') === maDe).length + 1}`
       // CLO mặc định: lấy từ CLO đầu tiên được đo ở đợt này, không phải toàn bộ cloCodes
       const defaultClo = dot.rows[0]?.clo ?? c.cloList[0]?.maClo ?? ''
 
@@ -387,7 +387,9 @@ export function PlanWizard({
     }))
     setConfig((c) => ({
       ...c,
-      cauHoi: c.cauHoi.filter((q) => !(q.maDauDiem === maDauDiem && (q.maDe || 'ALL') === maDe))
+      cauHoi: c.cauHoi.filter(
+        (q) => !(q.maDauDiem === maDauDiem && (q.maDe?.trim() || '') === maDe)
+      )
     }))
   }
 
@@ -415,12 +417,11 @@ export function PlanWizard({
               const dotWeight = dot.rows.reduce((sum, p) => sum + p.trongSoPhanTram, 0)
               const dotIssueList = dotIssues[dot.maDauDiem] ?? []
               const dotHasError = dotIssueList.some((issue) => issue.level === 'error')
+              const codes = new Set(dot.questions.map((q) => q.maDe?.trim() || ''))
               const examCodes = [
-                'ALL',
-                ...new Set([
-                  ...dot.questions.map((q) => q.maDe || 'ALL').filter((d) => d !== 'ALL'),
-                  ...(extraExamCodes[dot.maDauDiem] ?? [])
-                ])
+                ...(codes.has('') ? [''] : []),
+                ...[...codes].filter((d) => d !== ''),
+                ...(extraExamCodes[dot.maDauDiem] ?? [])
               ]
 
               return (
@@ -806,7 +807,7 @@ function CcColumns(props: {
           </TableBody>
         </Table>
       </div>
-      <Button size="sm" variant="outline" onClick={() => addQuestion(dot, 'ALL')}>
+      <Button size="sm" variant="outline" onClick={() => addQuestion(dot, '')}>
         <Plus className="mr-1 size-4" /> Thêm cột điểm
       </Button>
     </div>
@@ -862,14 +863,14 @@ function ExamQuestions(props: {
           </Button>
         </div>
       </div>
-      <Tabs defaultValue="ALL" className="space-y-3">
+      <Tabs defaultValue={examCodes[0] ?? ''} className="space-y-3">
         <TabsList>
           {examCodes.map((de) => (
             <div key={de} className="flex items-center gap-1">
               <TabsTrigger value={de} className="px-2 py-1 text-xs">
-                {de === 'ALL' ? 'Chung (ALL)' : `Đề ${de}`}
+                {de === '' ? 'Chưa gán đề' : `Đề ${de}`}
               </TabsTrigger>
-              {de !== 'ALL' && (
+              {de !== '' && (
                 <Button
                   variant="ghost"
                   size="icon"
@@ -883,7 +884,7 @@ function ExamQuestions(props: {
           ))}
         </TabsList>
         {examCodes.map((de) => {
-          const questions = dot.questions.filter((q) => (q.maDe || 'ALL') === de)
+          const questions = dot.questions.filter((q) => (q.maDe?.trim() || '') === de)
           const maxScore = questions.reduce((sum, q) => sum + q.diemToiDa, 0)
           const isValidScore = Math.abs(maxScore - 10) < 0.01
 
@@ -1022,7 +1023,8 @@ function ExamQuestions(props: {
                 </Table>
               </div>
               <Button size="sm" variant="outline" onClick={() => addQuestion(dot, de)}>
-                <Plus className="mr-1 size-4" /> Thêm câu hỏi vào đề {de === 'ALL' ? '(chung)' : de}
+                <Plus className="mr-1 size-4" /> Thêm câu hỏi vào đề{' '}
+                {de === '' ? '(chưa gán đề)' : de}
               </Button>
             </TabsContent>
           )

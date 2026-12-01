@@ -275,7 +275,7 @@ describe('validateCauHoi - phần CAU_HOI', () => {
     expect(messages).toContain(`Câu "${src.cau}" bị trùng tên trong đề ${dot.id}/${variant.maDe}.`)
   })
 
-  it('Ma_De trống -> cảnh báo (coi ALL); Loai ngoài TN/TL -> cảnh báo', () => {
+  it('Ma_De trống / "ALL" -> lỗi; Loai ngoài TN/TL -> cảnh báo', () => {
     const course = mock()
     const dot = course.dotDanhGia.find((d) => d.id === 'GKT')!
     const variant = dot.maDeList[0]
@@ -284,11 +284,18 @@ describe('validateCauHoi - phần CAU_HOI', () => {
     // @ts-expect-error -- loại lạ
     q.loai = 'TH'
     const issues = validateCourse(course)
-    const wms = warnings(issues).map((w) => w.message)
-    expect(wms).toContain(
-      `Câu "${q.cau}" (cột "${q.id}") chưa khai mã đề — sẽ coi là áp dụng cho mọi đề (ALL).`
+    const ems = errors(issues).map((i) => i.message)
+    expect(ems).toContain(
+      `Câu "${q.cau}" (cột "${q.id}") chưa khai mã đề. Mỗi câu hỏi phải thuộc một mã đề.`
     )
-    expect(wms).toContain(`Loại câu hỏi "TH" của câu "${q.id}" không thuộc TN/TL.`)
+    expect(warnings(issues).map((w) => w.message)).toContain(
+      `Loại câu hỏi "TH" của câu "${q.id}" không thuộc TN/TL.`
+    )
+    expect(errors(issues).some((issue) => issue.code === 'EXAM_VARIANT_CODE_MISSING')).toBe(true)
+
+    variant.maDe = 'ALL'
+    const issuesAll = validateCourse(course)
+    expect(errors(issuesAll).some((issue) => issue.code === 'EXAM_VARIANT_CODE_INVALID')).toBe(true)
   })
 
   it('thiếu dữ liệu bắt buộc -> lỗi / cảnh báo', () => {

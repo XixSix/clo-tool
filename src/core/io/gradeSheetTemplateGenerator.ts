@@ -180,7 +180,7 @@ export function buildGradeSheetWorkbook(
     phase === 'final'
       ? [
           'Ô màu vàng là ô cần nhập. Giữ nguyên tên cột để app đọc đúng.',
-          'Mã đề: nhập mã đề SV đã làm, hoặc "ALL" nếu học phần một đề / SV làm mọi đề.',
+          'Mã đề: nhập đúng mã đề SV đã làm (VD: D1, D2). Học phần một đề có thể để trống.',
           'Ghi "VT" nếu SV vắng thi; ô trống được tính 0 điểm ở giai đoạn cuối kỳ.',
           'Chấp nhận cả dấu phẩy (2,5) và dấu chấm (2.5).'
         ]

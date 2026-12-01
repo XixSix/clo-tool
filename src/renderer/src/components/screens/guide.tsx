@@ -25,8 +25,7 @@ const STEPS = [
 const RULE_BADGES = [
   'Mã SV trống = tự sinh theo thứ tự xuất hiện',
   'VT = vắng thi → 0 CK',
-  'Cột trống = 0 điểm, có cảnh báo',
-  'Làm mọi đề = mã đề ALL'
+  'Cột trống = 0 điểm, có cảnh báo'
 ]
 
 export function HuongDan(): React.ReactElement {

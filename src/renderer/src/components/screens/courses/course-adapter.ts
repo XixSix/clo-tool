@@ -161,7 +161,7 @@ export function editorToCourse(editor: CourseConfig, meta?: CourseMetaLike): Cou
       })
     }
 
-    const variantsByCode = groupBy(questions, (q) => q.maDe || 'ALL')
+    const variantsByCode = groupBy(questions, (q) => q.maDe?.trim() || '')
     const maDeList: ExamVariant[] = Array.from(variantsByCode.entries()).map(([maDe, list]) => ({
       id: `${dotId}_${maDe}`,
       maDe,
@@ -272,6 +272,8 @@ export function courseToEditor(course: Course): CourseConfig {
       })
     }
     for (const de of dot.maDeList) {
+      // Dữ liệu cũ có thể đánh dấu "ALL"; ALL không còn hợp lệ → coi như chưa gán đề.
+      const maDe = de.maDe.trim().toUpperCase() === 'ALL' ? '' : de.maDe
       for (const q of de.cauHoi) {
         cauHoi.push({
           maCotDiem: q.id,
@@ -279,7 +281,7 @@ export function courseToEditor(course: Course): CourseConfig {
           cau: String(q.cau),
           clo: cloCode(q.cloId),
           diemToiDa: q.diemToiDa,
-          maDe: de.maDe,
+          maDe,
           loai: q.loai
         })
       }
@@ -327,6 +329,15 @@ export function normalizeStoredCourse(raw: unknown): Course | null {
   const wrapper = raw as { config?: unknown }
   const value = wrapper.config ?? raw
   if (!value || typeof value !== 'object') return null
-  if ('dotDanhGia' in value) return value as Course
+  if ('dotDanhGia' in value) {
+    const course = value as Course
+    // Migrate dữ liệu cũ: mã đề "ALL" không còn hợp lệ → coi như chưa gán.
+    for (const dot of course.dotDanhGia) {
+      for (const de of dot.maDeList) {
+        if (de.maDe.trim().toUpperCase() === 'ALL') de.maDe = ''
+      }
+    }
+    return course
+  }
   return null
 }

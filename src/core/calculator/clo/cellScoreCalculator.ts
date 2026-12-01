@@ -9,7 +9,6 @@ import type {
   AttendanceRule,
   Course,
   Issue,
-  ScoreValue,
   StudentCourseScoreRecord,
   StudentQuestionScore
 } from '../../types'
@@ -87,7 +86,7 @@ export const calculateCellScores = (
   for (const dot of course.dotDanhGia) {
     const entry = record.diemTheoDotDanhGia.find((e) => e.dotDanhGiaId === dot.id)
 
-    // Chưa có điểm cho đợt này → cả đợt 0 điểm và cảnh báo thiếu dữ liệu.
+    // Chưa có đợt này → cả đợt 0 điểm và cảnh báo thiếu dữ liệu.
     if (!entry) {
       const isFinal = dot.nhom === 'CK'
 
@@ -121,76 +120,64 @@ export const calculateCellScores = (
     const cells: AssessmentCLOScore[] = []
 
     if (entry.cachNhapDiem === 'QUESTION_SCORE') {
-      const isAllVariants = entry.deId === 'ALL' || entry.deId === ''
       const variant = dot.maDeList.find((v) => v.id === entry.deId)
 
-      const dedupe = (questions: (typeof dot.maDeList)[number]['cauHoi']) => {
-        const seen = new Set<string>()
-        return questions.filter((q) => {
-          if (seen.has(q.id)) return false
-          seen.add(q.id)
-          return true
+      // Không có mã đề nào
+      if (dot.maDeList.length === 0) {
+        issues.push({
+          level: 'warning',
+          code: 'MISSING_EXAM_VARIANT',
+          scope: 'student',
+          message: `Đợt "${dot.tenDotDanhGia}" chưa khai báo mã đề nào.`,
+          dotDanhGiaId: dot.id
         })
-      }
-
-      if (!isAllVariants && !variant) {
-        // Mã đề không khớp cấu hình → không đoán đề, chấm 0 và cảnh báo.
+        for (const mapping of dot.cloList) cells.push({ cloId: mapping.cloId, diem: 0 })
+      } else if (!variant) {
+        // deId rỗng hoặc không khớp cấu hình → chấm 0 và cảnh báo.
         issues.push({
           level: 'warning',
           code: 'UNKNOWN_EXAM_VARIANT',
           scope: 'student',
-          message: `Mã đề "${entry.deId}" của đợt "${dot.tenDotDanhGia}" không có trong cấu hình (tính 0).`,
+          message:
+            entry.deId.trim() === ''
+              ? `Chưa xác định được mã đề của đợt "${dot.tenDotDanhGia}" (tính 0).`
+              : `Mã đề "${entry.deId}" của đợt "${dot.tenDotDanhGia}" không có trong cấu hình (tính 0).`,
           dotDanhGiaId: dot.id
         })
         for (const mapping of dot.cloList) cells.push({ cloId: mapping.cloId, diem: 0 })
       } else {
-        // deId = 'ALL' → sinh viên làm mọi đề: gộp câu của tất cả mã đề.
-        const allQuestionsOfDot = isAllVariants
-          ? dedupe(dot.maDeList.flatMap((v) => v.cauHoi))
-          : (variant?.cauHoi ?? [])
-
-        if (allQuestionsOfDot.length === 0) {
-          issues.push({
-            level: 'warning',
-            code: 'MISSING_EXAM_VARIANT',
-            scope: 'student',
-            message: `Đợt "${dot.tenDotDanhGia}" chưa khai báo mã đề nào.`,
-            dotDanhGiaId: dot.id
-          })
-          for (const mapping of dot.cloList) cells.push({ cloId: mapping.cloId, diem: 0 })
-        } else {
-          for (const mapping of dot.cloList) {
-            const questions = allQuestionsOfDot.filter((q) => q.cloId === mapping.cloId)
-            if (questions.length === 0) {
-              cells.push({ cloId: mapping.cloId, diem: 0 })
-              continue
-            }
-            const { score, hasVT, hasMissing } = cellScoreFromQuestions(
-              questions,
-              entry.diemTheoCau,
-              course
-            )
-            if (hasVT) {
-              issues.push({
-                level: 'warning',
-                code: dot.nhom === 'CK' ? 'ABSENT_FINAL_EXAM' : 'ABSENT_ASSESSMENT',
-                scope: 'student',
-                message: `Sinh viên vắng thi ở đợt "${dot.tenDotDanhGia}" (tính 0).`,
-                dotDanhGiaId: dot.id,
-                cloId: mapping.cloId
-              })
-            } else if (hasMissing) {
-              issues.push({
-                level: 'warning',
-                code: 'MISSING_QUESTION_SCORE',
-                scope: 'student',
-                message: `Thiếu dữ liệu ở một số câu của đợt "${dot.tenDotDanhGia}" (câu trống tính 0).`,
-                dotDanhGiaId: dot.id,
-                cloId: mapping.cloId
-              })
-            }
-            cells.push({ cloId: mapping.cloId, diem: score })
+        for (const mapping of dot.cloList) {
+          const questions = variant.cauHoi.filter((q) => q.cloId === mapping.cloId)
+          // Không có câu hỏi
+          if (questions.length === 0) {
+            cells.push({ cloId: mapping.cloId, diem: 0 })
+            continue
           }
+          const { score, hasVT, hasMissing } = cellScoreFromQuestions(
+            questions,
+            entry.diemTheoCau,
+            course
+          )
+          if (hasVT) {
+            issues.push({
+              level: 'warning',
+              code: dot.nhom === 'CK' ? 'ABSENT_FINAL_EXAM' : 'ABSENT_ASSESSMENT',
+              scope: 'student',
+              message: `Sinh viên vắng thi ở đợt "${dot.tenDotDanhGia}" (tính 0).`,
+              dotDanhGiaId: dot.id,
+              cloId: mapping.cloId
+            })
+          } else if (hasMissing) {
+            issues.push({
+              level: 'warning',
+              code: 'MISSING_QUESTION_SCORE',
+              scope: 'student',
+              message: `Thiếu dữ liệu ở một số câu của đợt "${dot.tenDotDanhGia}" (câu trống tính 0).`,
+              dotDanhGiaId: dot.id,
+              cloId: mapping.cloId
+            })
+          }
+          cells.push({ cloId: mapping.cloId, diem: score })
         }
       }
     } else if (entry.cachNhapDiem === 'DIRECT_CLO_SCORE') {
@@ -268,14 +255,4 @@ export const calculateCellScores = (
     ...deriveIssueFlags(issues),
     attendance: { soVangKhongPhep, soVangCoPhep }
   }
-}
-
-/** Tiện ích: điểm một ô (đợt, CLO) từ kết quả đợt. */
-export function cellScoreOf(result: AssessmentResult, cloId: string): number | undefined {
-  return result.clo.find((c) => c.cloId === cloId)?.diem
-}
-
-/** Tiện ích: chuẩn hóa giá trị điểm thô. */
-export function normalizeScoreValue(value: ScoreValue): ScoreValue {
-  return value ?? null
 }

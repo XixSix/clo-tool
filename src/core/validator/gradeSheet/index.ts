@@ -9,6 +9,7 @@
 
 import type { Course, GradeSheetData, ValidationIssue } from '../../types'
 import { validateGradeSheetClass } from './classValidator'
+import { validateExamVariants } from './examVariantValidator'
 import { buildMaxScoreByColumn, validateStudentScores } from './scoreCellValidator'
 import { validateStudentIdentity } from './studentIdentityValidator'
 
@@ -38,6 +39,7 @@ export function validateGradeSheet(course: Course, file: GradeSheetData): Valida
   }
 
   issues.push(...validateGradeSheetClass(course, file))
+  issues.push(...validateExamVariants(course))
 
   return issues
 }

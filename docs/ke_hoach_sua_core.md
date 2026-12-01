@@ -31,15 +31,15 @@ Danh sách lỗi gốc: [`docs/notes-ra-soat-core.md`](./notes-ra-soat-core.md).
 
 ## 2. Tổng quan
 
-| Phase | Folder                    | Nội dung                                                    | Trạng thái                        |
-| ----- | ------------------------- | ----------------------------------------------------------- | --------------------------------- |
-| 1     | `rules/`                  | rules thuần số học, bỏ `roundScore`, thêm `weightedMeanOf`  | ✅ `26dc44d`                      |
-| 2     | `utils/` + `utils/excel/` | cột `<đợt>_<CLO>` tùy chọn, chặn cột họ tên gộp             | 🟡 code utils đã sửa, chưa commit |
-| 3     | `io/gradeSheetParser/`    | A1 mã đề, A3 tên buổi, wiring cột `<đợt>_<CLO>`, R1–R3      | ⬜                                |
-| 4     | `calculator/`             | truyền `mode` (hoàn tất bỏ `roundScore`), B8, B3, B4, B6    | ⬜                                |
-| 5     | `validator/`              | C2, C3, C5, C6, C7 (+ nâng warning thiếu mã đề thành error) | ⬜                                |
-| 6     | `exporter/`               | B5, D2                                                      | ⬜                                |
-| 7     | dọn code chết             | D1, `tyLeNhom27`, `normalizeScoreValue`, style helpers      | ⬜                                |
+| Phase | Folder                    | Nội dung                                                                                 | Trạng thái                        |
+| ----- | ------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------- |
+| 1     | `rules/`                  | rules thuần số học, bỏ `roundScore`, thêm `weightedMeanOf`                               | ✅ `26dc44d`                      |
+| 2     | `utils/` + `utils/excel/` | cột `<đợt>_<CLO>` tùy chọn, chặn cột họ tên gộp                                          | 🟡 code utils đã sửa, chưa commit |
+| 3     | `io/gradeSheetParser/`    | A1 mã đề, A3 tên buổi, wiring cột `<đợt>_<CLO>`, R1–R3                                   | ⬜                                |
+| 4     | `calculator/`             | truyền `mode` (hoàn tất bỏ `roundScore`), B8, B3, B4, B6                                 | ⬜                                |
+| 5     | `validator/`              | C2, C5, C6, C7 (+ C3 xong 2026-12-01: bỏ ALL, thiếu mã đề = error)                       | 🟡 C3 xong                        |
+| 6     | `exporter/`               | B5, D2                                                                                   | ⬜                                |
+| 7     | dọn code chết             | D1, `tyLeNhom27`, style helpers (`normalizeScoreValue`, `cellScoreOf` đã xoá 2026-12-01) | 🟡                                |
 
 ---
 
@@ -208,7 +208,6 @@ Hàm đổi: `validateIntegrity(course)`, `validateExam(course)`, `validateAsses
 | --------------------------------------------------------------------- | ----------------------------------------------- |
 | `io/mergeGradeSheet.ts`, `io/configSignature.ts`, `io/phaseConfig.ts` | Q5: nối vào pipeline hoặc xoá + bỏ export       |
 | `rules/defaults.ts`, `types/rule.ts`                                  | Bỏ `tyLeNhom27` (không ai đọc)                  |
-| `calculator/clo/cellScoreCalculator.ts`                               | Xoá `normalizeScoreValue`                       |
 | `exporter/style.ts`                                                   | Xoá `labelValueRow`, `mergeRow`, `formatDateVi` |
 
 ## Test cần thêm (khi chạy lại bộ test)

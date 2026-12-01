@@ -8,7 +8,7 @@
  * Kỳ vọng (Quyết định #9 + semantics maDe):
  * - SV maDe 'D1' chỉ được tính 4 câu của đề D1 (câu đề D2 trống KHÔNG góp tỷ lệ 0)
  * - SV maDe 'D2' chỉ được tính 4 câu của đề D2
- * - SV không khai maDe (~ ALL) làm mọi đề: cả 8 câu đều tính
+ * - Mỗi SV chỉ làm MỘT đề; đề không chọn không được tính vào ô điểm
  *
  * Nếu engine không lọc theo maDe, SV-A sẽ bị kéo điểm ô GK–CLO1 từ 8.0 xuống 4.0
  * vì 2 câu đề D2 trống góp tỷ lệ 0 vào trung bình.
@@ -157,7 +157,7 @@ export function buildMockMultiDeData(): MockMultiDeData {
       maSv: 'SV003C',
       ho: 'Sinh Viên',
       ten: 'C',
-      hoTen: 'Sinh Viên C (làm mọi đề)'
+      hoTen: 'Sinh Viên C (đề D1)'
     }
   ]
 
@@ -221,7 +221,7 @@ export function buildMockMultiDeData(): MockMultiDeData {
         {
           cachNhapDiem: 'QUESTION_SCORE',
           dotDanhGiaId: 'GK',
-          deId: 'ALL',
+          deId: 'GK_D1',
           diemTheoCau: [
             { questionId: 'GK_D1_C1', diem: 2 },
             { questionId: 'GK_D1_C2', diem: 2 },

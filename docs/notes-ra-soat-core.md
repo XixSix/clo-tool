@@ -21,8 +21,11 @@ Phạm vi đợt này: `src/core` (calculator, rules, validator, io, exporter).
   (`headerParser.ts:35`) nên header dò được, nhưng **không đoạn nào gán giá trị vào `maDeTheoDauDiem`**.
   Grep toàn repo: chỉ có chỗ đọc (`toStudentRecords.ts:53`) và chỗ sinh template
   (`gradeSheetTemplateGenerator.ts:54,138`).
-- **Hậu quả**: `chooseVariant()` luôn rơi về `maDeList[0]` → **mọi sinh viên bị tính theo đề đầu tiên**,
+- **Hậu quả (trước 2026-12-01)**: `chooseVariant()` luôn rơi về `maDeList[0]` → **mọi sinh viên bị tính theo đề đầu tiên**,
   kể cả SV làm đề riêng. Tính năng đa đề chỉ chạy được với fixture, không chạy được từ file Excel thật.
+- **Đã thêm rào chắn 2026-12-01**: bỏ semantics `ALL`; `chooseVariant` không rơi về đề đầu khi đợt có nhiều đề,
+  và `validateExamVariants` chặn (error `EXAM_VARIANT_CODE_MISSING`) mọi đợt `QUESTION_SCORE` có >1 mã đề.
+  A1 (đọc cột "Mã đề" gán vào `maDeTheoDauDiem`) **vẫn chưa làm** — làm xong thì hạ rào sang kiểm tra từng dòng.
 - **Gợi ý**: đọc cột "Mã đề" ở `studentParser` → gán vào `diem.maDeTheoDauDiem[dotId]`
   (cần biết `dotId` tương ứng với cột nào — hiện 1 cột mã đề cho cả đợt CK?).
 
@@ -166,9 +169,9 @@ Ba nhóm code bị copy nhiều nơi, đã dồn về một mối:
 ### C1. `examMaxScores` cộng riêng từng đề → có thể chặn nhầm
 
 - **Vị trí**: `src/core/utils/courseModel.ts:82-93`.
-- **Hiện tại**: mỗi `ExamVariant` được cộng `diemToiDa` riêng, không gộp câu dùng chung.
-- **Hậu quả**: nếu cấu hình có câu dùng chung giữa các đề (ngữ nghĩa `maDe = ALL`) thì tổng mỗi đề < 10
-  → `integrityValidator.ts:128-141` báo lỗi "Tổng điểm tối đa của đề phải bằng 10" dù cấu hình hợp lệ.
+- **Hiện tại**: mỗi `ExamVariant` được cộng `diemToiDa` riêng.
+- **Đã chốt 2026-12-01**: bỏ khái niệm câu dùng chung `maDe = ALL`; mọi câu phải thuộc một đề,
+  nên không còn trường hợp "tổng mỗi đề < 10 vì chia sẻ câu". Mã đề rỗng/`ALL` là lỗi cấu hình.
 - **Cần xác nhận**: trong thực tế GV khai báo câu chung giữa các đề hay mỗi đề có câu riêng?
 
 ### C2. Kiểm tra "mã CLO không nhất quán" là code chết
@@ -253,7 +256,7 @@ Ba nhóm code bị copy nhiều nơi, đã dồn về một mối:
 
 | Mã  | Trạng thái                                                                              | Người |
 | --- | --------------------------------------------------------------------------------------- | ----- |
-| A1  | Chưa sửa                                                                                |       |
+| A1  | Chưa sửa; đã chặn tạm bằng `validateExamVariants` khi đợt >1 mã đề (2026-12-01)         |       |
 | A2  | Sửa phần utils 2026-11-28 (cột `<đợt>_<CLO>` tùy chọn + fallback; parser nối ở phase 3) |       |
 | A3  | Chưa sửa                                                                                |       |
 | A4  | Bỏ qua — chốt chỉ nhận cột Họ/Tên riêng; đã chặn khớp nhầm với cột gộp                  |       |
@@ -270,7 +273,7 @@ Ba nhóm code bị copy nhiều nơi, đã dồn về một mối:
 | B9  | Ghi nhận cho Settings điểm danh, chưa xử lý (chưa chạm được từ UI)                      |       |
 | C1  | Bỏ qua — PA2: câu thiếu mã đề là lỗi cấu hình, không sửa                                |       |
 | C2  | Chưa sửa                                                                                |       |
-| C3  | Cần chốt                                                                                |       |
+| C3  | Đã xử lý 2026-12-01 — bỏ ALL cả course lẫn `deId`; mã đề rỗng/ALL = error               |       |
 | C4  | Đã sửa 2026-11-28 (`maxScoreByColumn` có cột `<đợt>_<CLO>`)                             |       |
 | C5  | Chưa sửa                                                                                |       |
 | C6  | Chưa sửa                                                                                |       |

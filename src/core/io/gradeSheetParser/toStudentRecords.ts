@@ -14,12 +14,19 @@ export interface ParsedCourseData {
   records: StudentCourseScoreRecord[]
 }
 
-/** Chọn đề theo mã đề đọc từ Excel; không khớp thì trả undefined để tầng tính cảnh báo. */
+/**
+ * Chọn đề theo mã đề đọc từ Excel.
+ *
+ * - Đợt một đề: mọi giá trị (kể cả "ALL") đều quy về đề duy nhất.
+ * - Đợt nhiều đề: khớp `maDe`, ngược lại trả undefined để tầng tính cảnh báo.
+ * A1 (đọc cột Mã đề) chưa nối: hiện `maDeTheoDauDiem` luôn rỗng.
+ */
 const chooseVariant = (dot: AssessmentComponent, maDe?: string): ExamVariant | undefined => {
-  if (maDe && maDe !== 'ALL') {
-    return dot.maDeList.find((v) => v.maDe === maDe)
-  }
-  return dot.maDeList[0]
+  if (dot.maDeList.length === 1) return dot.maDeList[0]
+
+  const code = maDe?.trim()
+  if (!code || code.toUpperCase() === 'ALL') return undefined
+  return dot.maDeList.find((v) => v.maDe === code)
 }
 
 /** Buổi điểm danh của đợt: ưu tiên config trong Course, không có thì lấy theo file. */
@@ -38,7 +45,7 @@ const attendanceSessionsOf = (
  * Chuyển dữ liệu đọc từ file (`GradeSheetData`) sang model nghiệp vụ Student + record.
  *
  * Mỗi đợt đánh giá của Course sinh ra một entry theo `cachNhapDiem`:
- * - QUESTION_SCORE: điểm theo `ExamQuestion.id` của đề đã chọn; đề "ALL" gộp câu của mọi đề.
+ * - QUESTION_SCORE: điểm theo `ExamVariant.id` của đề SV làm; `deId` luôn là id thật.
  * - DIRECT_CLO_SCORE: ưu tiên cột `<đợt>_<CLO>`, thiếu thì lấy cột `<đợt>` chung.
  * - ATTENDANCE: ký hiệu điểm danh theo tên buổi; buổi không có trong file → `''`.
  */
@@ -52,12 +59,8 @@ export const buildStudentRecords = (course: Course, file: GradeSheetData): Parse
       if (dot.cachNhapDiem === 'QUESTION_SCORE') {
         const maDe = row.diem.maDeTheoDauDiem?.[dot.id]
         const variant = chooseVariant(dot, maDe)
-        const deId =
-          maDe === 'ALL' && dot.maDeList.length > 1
-            ? 'ALL'
-            : (variant?.id ?? (maDe && maDe !== 'ALL' ? maDe : 'ALL'))
-        const questions =
-          deId === 'ALL' ? dot.maDeList.flatMap((v) => v.cauHoi) : (variant?.cauHoi ?? [])
+        const deId = variant?.id ?? maDe?.trim() ?? ''
+        const questions = variant?.cauHoi ?? []
 
         entries.push({
           cachNhapDiem: 'QUESTION_SCORE',

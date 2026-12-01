@@ -48,7 +48,9 @@ export function CourseConfigCard({ config }: CourseConfigCardProps): React.React
   // Check exam scores
   const maxScores: Record<string, number> = {}
   for (const q of courseView.cauHoi) {
-    const key = `${q.maDauDiem}|${q.maDe || 'ALL'}`
+    if (!q.maDe?.trim()) continue
+    const key = `${q.maDauDiem}|${q.maDe.trim()}`
+
     maxScores[key] = (maxScores[key] || 0) + q.diemToiDa
   }
   const examScoresOk = Object.entries(maxScores).every(([, score]) => Math.abs(score - 10) < 0.01)

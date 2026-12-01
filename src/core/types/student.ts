@@ -42,6 +42,7 @@ export interface StudentAttendanceMark {
 export interface StudentQuestionAssessmentEntry {
   cachNhapDiem: Extract<AssessmentInputMode, 'QUESTION_SCORE'>
   dotDanhGiaId: string
+  /** Luôn là `ExamVariant.id`; đề không xác định được thì để trống. */
   deId: string
   diemTheoCau: StudentQuestionScore[]
 }

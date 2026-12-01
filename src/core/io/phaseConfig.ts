@@ -34,8 +34,8 @@ export function finalConfig(course: Course): Course {
 /**
  * Danh sách mã đề CK khai báo tường minh trong câu hỏi.
  *
- * `ALL` không phải một đề riêng nên bị loại. Trường hợp CK nhập bằng cột điểm
- * trực tiếp (không có câu hỏi) thì không thể biểu diễn nhiều đề nên danh sách rỗng.
+ * Trường hợp CK nhập bằng cột điểm trực tiếp (không có câu hỏi) thì không thể
+ * biểu diễn nhiều đề nên danh sách rỗng.
  */
 export function finalExamVariants(course: Course): string[] {
   const ckCodes = new Set(course.dotDanhGia.filter((dot) => dot.nhom === 'CK').map((dot) => dot.id))
@@ -44,7 +44,7 @@ export function finalExamVariants(course: Course): string[] {
     if (!ckCodes.has(dot.id)) continue
     for (const variant of dot.maDeList) {
       const maDe = variant.maDe?.trim()
-      if (maDe && maDe.toUpperCase() !== 'ALL') variants.add(maDe)
+      if (maDe) variants.add(maDe)
     }
   }
   return Array.from(variants)

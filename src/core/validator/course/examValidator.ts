@@ -48,7 +48,7 @@ export const validateExam = (course: Course): ValidationIssue[] => {
     const hasDauDiem = !!dot.id && dot.id.trim() !== ''
     const hasCau = cauHoi.cau !== undefined && String(cauHoi.cau).trim() !== ''
     const hasClo = !!cauHoi.cloId && cauHoi.cloId.trim() !== ''
-    const maDe = de.maDe && de.maDe.trim() !== '' ? de.maDe : 'ALL'
+    const maDe = de.maDe?.trim() ?? ''
 
     if (!hasCotDiem) {
       issues.push({
@@ -163,10 +163,19 @@ export const validateExam = (course: Course): ValidationIssue[] => {
 
     if (!de.maDe || de.maDe.trim() === '') {
       issues.push({
-        level: 'warning',
+        level: 'error',
+        code: 'EXAM_VARIANT_CODE_MISSING',
         scope: 'exam',
         targetId: cauHoi.id,
-        message: `Câu "${cauHoi.cau}" (cột "${cauHoi.id}") chưa khai mã đề — sẽ coi là áp dụng cho mọi đề (ALL).`
+        message: `Câu "${cauHoi.cau}" (cột "${cauHoi.id}") chưa khai mã đề. Mỗi câu hỏi phải thuộc một mã đề.`
+      })
+    } else if (de.maDe.trim().toUpperCase() === 'ALL') {
+      issues.push({
+        level: 'error',
+        code: 'EXAM_VARIANT_CODE_INVALID',
+        scope: 'exam',
+        targetId: cauHoi.id,
+        message: `"ALL" không còn là mã đề hợp lệ (câu "${cauHoi.id}"). Hãy đặt mã đề cụ thể.`
       })
     }
 
@@ -215,7 +224,7 @@ export const validateExam = (course: Course): ValidationIssue[] => {
   if (ploClos.size > 0) {
     const totals = new Map<string, { total: number; columns: Set<string> }>()
     for (const { dot, de, cauHoi } of questions) {
-      const key = `${dot.id}|${de.maDe || 'ALL'}`
+      const key = `${dot.id}|${de.maDe?.trim() ?? ''}`
       const entry = totals.get(key) ?? { total: 0, columns: new Set<string>() }
       if (!entry.columns.has(cauHoi.id)) {
         entry.total += cauHoi.diemToiDa
@@ -227,7 +236,7 @@ export const validateExam = (course: Course): ValidationIssue[] => {
       const [maDauDiem, maDe] = key.split('|')
       const unique = new Map(
         questions
-          .filter((q) => q.dot.id === maDauDiem && (q.de.maDe || 'ALL') === maDe)
+          .filter((q) => q.dot.id === maDauDiem && (q.de.maDe?.trim() ?? '') === maDe)
           .map((q) => [q.cauHoi.id, q.cauHoi])
       )
       const ploTotal = Array.from(unique.values())

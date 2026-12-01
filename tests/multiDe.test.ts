@@ -7,7 +7,8 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { calculateEvaluation, cellScoreOf, validateCourse } from '@core/index'
+import { calculateEvaluation, validateCourse } from '@core/index'
+import { validateExamVariants } from '@core/validator/gradeSheet/examVariantValidator'
 import { buildMockMultiDeCourse, buildMockMultiDeData } from './fixtures/mockMultiDe'
 
 const course = buildMockMultiDeCourse()
@@ -20,7 +21,7 @@ function gkCell(
   cloId: string
 ): number | undefined {
   const gk = studentResult.dotDanhGia.find((d) => d.dotDanhGiaId === 'GK')
-  return gk ? cellScoreOf(gk, cloId) : undefined
+  return gk?.clo.find((c) => c.cloId === cloId)?.diem
 }
 
 describe('Ô điểm lọc câu hỏi theo mã đề của SV (cùng đầu điểm, nhiều đề)', () => {
@@ -40,10 +41,57 @@ describe('Ô điểm lọc câu hỏi theo mã đề của SV (cùng đầu đi�
     expect(gkCell(svB, 'CLO2')).toBe(9)
   })
 
-  it('SV-C không khai maDe (~ ALL): mọi câu của cả 2 đề đều tính', () => {
-    // GK_CLO1 = mean(2/2.5, 2/2.5, 2.5/2.5, 2.5/2.5) = 0.9 -> 9.0
-    expect(gkCell(svC, 'CLO1')).toBe(9)
-    expect(gkCell(svC, 'CLO2')).toBe(9)
+  it('SV-C (maDe D1): chỉ tính 4 câu đề D1 -> GK–CLO1 = 8, GK–CLO2 = 8', () => {
+    // Câu D1 được 2/2.5 mỗi câu; câu D2 (đã làm đủ) không được cộng vào.
+    expect(gkCell(svC, 'CLO1')).toBe(8)
+    expect(gkCell(svC, 'CLO2')).toBe(8)
+  })
+
+  it('deId không khớp đề nào -> 0 điểm, cảnh báo UNKNOWN_EXAM_VARIANT, thiếu dữ liệu', () => {
+    const badRecords = records.map((record) =>
+      record.sinhVienId === 'SV001A'
+        ? {
+            ...record,
+            diemTheoDotDanhGia: record.diemTheoDotDanhGia.map((entry) =>
+              entry.cachNhapDiem === 'QUESTION_SCORE' && entry.dotDanhGiaId === 'GK'
+                ? { ...entry, deId: 'GK_D9' }
+                : entry
+            )
+          }
+        : record
+    )
+    const badResult = calculateEvaluation(course, students, badRecords)
+    const svBad = badResult.sinhVien.find((s) => s.sinhVienId === 'SV001A')!
+    expect(gkCell(svBad, 'CLO1')).toBe(0)
+    expect(svBad.thieuDuLieu).toBe(true)
+    expect(svBad.canhBao.some((issue) => issue.code === 'UNKNOWN_EXAM_VARIANT')).toBe(true)
+  })
+
+  it('deId rỗng -> 0 điểm, cảnh báo chưa xác định mã đề', () => {
+    const emptyRecords = records.map((record) =>
+      record.sinhVienId === 'SV001A'
+        ? {
+            ...record,
+            diemTheoDotDanhGia: record.diemTheoDotDanhGia.map((entry) =>
+              entry.cachNhapDiem === 'QUESTION_SCORE' && entry.dotDanhGiaId === 'GK'
+                ? { ...entry, deId: '' }
+                : entry
+            )
+          }
+        : record
+    )
+    const emptyResult = calculateEvaluation(course, students, emptyRecords)
+    const svEmpty = emptyResult.sinhVien.find((s) => s.sinhVienId === 'SV001A')!
+    expect(gkCell(svEmpty, 'CLO1')).toBe(0)
+    expect(svEmpty.canhBao.some((issue) => issue.code === 'UNKNOWN_EXAM_VARIANT')).toBe(true)
+  })
+
+  it('đợt nhiều mã đề -> validator grade-sheet chặn chạy', () => {
+    const issues = validateExamVariants(course)
+    expect(issues).toHaveLength(1)
+    expect(issues[0].level).toBe('error')
+    expect(issues[0].code).toBe('EXAM_VARIANT_CODE_MISSING')
+    expect(issues[0].targetId).toBe('GK')
   })
 
   it('câu đề SV không làm KHÔNG được gắn cờ thiếu dữ liệu', () => {

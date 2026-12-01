@@ -87,7 +87,7 @@ docs/                 # Đặc tả & kế hoạch
 
 - Quyết định #9: **cột điểm trống = 0 điểm**, giữ trọng số trong mẫu số mọi cấp (`cellScoreCalculator` tạo ô điểm 0, vẫn set `hasMissingData` + warning). `VT` = vắng thi → 0 cuối kỳ + `isAbsentFinal`.
 - Validator bắt buộc **tổng điểm tối đa của mỗi đề (mã đầu điểm + mã đề) bằng 10**.
-- `maDe` semantics: `ALL` = câu áp dụng cho mọi đề; SV có mã đề riêng chỉ nhận điểm câu thuộc đề đó.
+- `maDe` semantics: `deId` luôn là `ExamVariant.id` (không còn `ALL`/rỗng đặc biệt). Đợt một đề không cần cột "Mã đề"; đợt nhiều đề bắt buộc có mã đề, thiếu/không khớp → validator chặn (parser đọc cột Mã đề là việc A1, chưa nối).
 
 ## Tính năng đã bị loại bỏ — KHÔNG tạo lại
 
