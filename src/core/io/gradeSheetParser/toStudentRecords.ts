@@ -14,11 +14,10 @@ export interface ParsedCourseData {
   records: StudentCourseScoreRecord[]
 }
 
-/** Chọn đề theo mã đề đọc từ Excel; không khớp thì lấy đề đầu tiên. */
+/** Chọn đề theo mã đề đọc từ Excel; không khớp thì trả undefined để tầng tính cảnh báo. */
 const chooseVariant = (dot: AssessmentComponent, maDe?: string): ExamVariant | undefined => {
   if (maDe && maDe !== 'ALL') {
-    const found = dot.maDeList.find((v) => v.maDe === maDe)
-    if (found) return found
+    return dot.maDeList.find((v) => v.maDe === maDe)
   }
   return dot.maDeList[0]
 }
@@ -53,7 +52,10 @@ export const buildStudentRecords = (course: Course, file: GradeSheetData): Parse
       if (dot.cachNhapDiem === 'QUESTION_SCORE') {
         const maDe = row.diem.maDeTheoDauDiem?.[dot.id]
         const variant = chooseVariant(dot, maDe)
-        const deId = maDe === 'ALL' && dot.maDeList.length > 1 ? 'ALL' : (variant?.id ?? 'ALL')
+        const deId =
+          maDe === 'ALL' && dot.maDeList.length > 1
+            ? 'ALL'
+            : (variant?.id ?? (maDe && maDe !== 'ALL' ? maDe : 'ALL'))
         const questions =
           deId === 'ALL' ? dot.maDeList.flatMap((v) => v.cauHoi) : (variant?.cauHoi ?? [])
 

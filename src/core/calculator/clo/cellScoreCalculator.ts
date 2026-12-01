@@ -121,7 +121,8 @@ export const calculateCellScores = (
     const cells: AssessmentCLOScore[] = []
 
     if (entry.cachNhapDiem === 'QUESTION_SCORE') {
-      const variant = dot.maDeList.find((v) => v.id === entry.deId) ?? dot.maDeList[0]
+      const isAllVariants = entry.deId === 'ALL' || entry.deId === ''
+      const variant = dot.maDeList.find((v) => v.id === entry.deId)
 
       const dedupe = (questions: (typeof dot.maDeList)[number]['cauHoi']) => {
         const seen = new Set<string>()
@@ -131,53 +132,65 @@ export const calculateCellScores = (
           return true
         })
       }
-      // deId = 'ALL' → sinh viên làm mọi đề: gộp câu của tất cả mã đề.
-      const allQuestionsOfDot =
-        entry.deId === 'ALL' || entry.deId === ''
-          ? dedupe(dot.maDeList.flatMap((v) => v.cauHoi))
-          : (variant?.cauHoi ?? [])
 
-      if (allQuestionsOfDot.length === 0) {
+      if (!isAllVariants && !variant) {
+        // Mã đề không khớp cấu hình → không đoán đề, chấm 0 và cảnh báo.
         issues.push({
           level: 'warning',
-          code: 'MISSING_EXAM_VARIANT',
+          code: 'UNKNOWN_EXAM_VARIANT',
           scope: 'student',
-          message: `Đợt "${dot.tenDotDanhGia}" chưa khai báo mã đề nào.`,
+          message: `Mã đề "${entry.deId}" của đợt "${dot.tenDotDanhGia}" không có trong cấu hình (tính 0).`,
           dotDanhGiaId: dot.id
         })
         for (const mapping of dot.cloList) cells.push({ cloId: mapping.cloId, diem: 0 })
       } else {
-        for (const mapping of dot.cloList) {
-          const questions = allQuestionsOfDot.filter((q) => q.cloId === mapping.cloId)
-          if (questions.length === 0) {
-            cells.push({ cloId: mapping.cloId, diem: 0 })
-            continue
+        // deId = 'ALL' → sinh viên làm mọi đề: gộp câu của tất cả mã đề.
+        const allQuestionsOfDot = isAllVariants
+          ? dedupe(dot.maDeList.flatMap((v) => v.cauHoi))
+          : (variant?.cauHoi ?? [])
+
+        if (allQuestionsOfDot.length === 0) {
+          issues.push({
+            level: 'warning',
+            code: 'MISSING_EXAM_VARIANT',
+            scope: 'student',
+            message: `Đợt "${dot.tenDotDanhGia}" chưa khai báo mã đề nào.`,
+            dotDanhGiaId: dot.id
+          })
+          for (const mapping of dot.cloList) cells.push({ cloId: mapping.cloId, diem: 0 })
+        } else {
+          for (const mapping of dot.cloList) {
+            const questions = allQuestionsOfDot.filter((q) => q.cloId === mapping.cloId)
+            if (questions.length === 0) {
+              cells.push({ cloId: mapping.cloId, diem: 0 })
+              continue
+            }
+            const { score, hasVT, hasMissing } = cellScoreFromQuestions(
+              questions,
+              entry.diemTheoCau,
+              course
+            )
+            if (hasVT) {
+              issues.push({
+                level: 'warning',
+                code: dot.nhom === 'CK' ? 'ABSENT_FINAL_EXAM' : 'ABSENT_ASSESSMENT',
+                scope: 'student',
+                message: `Sinh viên vắng thi ở đợt "${dot.tenDotDanhGia}" (tính 0).`,
+                dotDanhGiaId: dot.id,
+                cloId: mapping.cloId
+              })
+            } else if (hasMissing) {
+              issues.push({
+                level: 'warning',
+                code: 'MISSING_QUESTION_SCORE',
+                scope: 'student',
+                message: `Thiếu dữ liệu ở một số câu của đợt "${dot.tenDotDanhGia}" (câu trống tính 0).`,
+                dotDanhGiaId: dot.id,
+                cloId: mapping.cloId
+              })
+            }
+            cells.push({ cloId: mapping.cloId, diem: score })
           }
-          const { score, hasVT, hasMissing } = cellScoreFromQuestions(
-            questions,
-            entry.diemTheoCau,
-            course
-          )
-          if (hasVT) {
-            issues.push({
-              level: 'warning',
-              code: dot.nhom === 'CK' ? 'ABSENT_FINAL_EXAM' : 'ABSENT_ASSESSMENT',
-              scope: 'student',
-              message: `Sinh viên vắng thi ở đợt "${dot.tenDotDanhGia}" (tính 0).`,
-              dotDanhGiaId: dot.id,
-              cloId: mapping.cloId
-            })
-          } else if (hasMissing) {
-            issues.push({
-              level: 'warning',
-              code: 'MISSING_QUESTION_SCORE',
-              scope: 'student',
-              message: `Thiếu dữ liệu ở một số câu của đợt "${dot.tenDotDanhGia}" (câu trống tính 0).`,
-              dotDanhGiaId: dot.id,
-              cloId: mapping.cloId
-            })
-          }
-          cells.push({ cloId: mapping.cloId, diem: score })
         }
       }
     } else if (entry.cachNhapDiem === 'DIRECT_CLO_SCORE') {

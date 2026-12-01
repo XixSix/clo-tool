@@ -5,6 +5,7 @@ const FLAG_BY_CODE: Partial<Record<IssueCode, { missing?: true; absentFinal?: tr
   MISSING_ASSESSMENT: { missing: true },
   MISSING_FINAL_ENTRY: { missing: true, absentFinal: true },
   MISSING_EXAM_VARIANT: { missing: true },
+  UNKNOWN_EXAM_VARIANT: { missing: true },
   MISSING_QUESTION_SCORE: { missing: true },
   MISSING_CLO_SCORE: { missing: true },
   ABSENT_FINAL_EXAM: { absentFinal: true }
