@@ -14,10 +14,10 @@ export interface ParsedCourseData {
   records: StudentCourseScoreRecord[]
 }
 
-/** Chọn đề theo mã (`id` hoặc `maDe`); "ALL" hoặc không khớp thì lấy đề đầu tiên. */
+/** Chọn đề theo mã đề đọc từ Excel; không khớp thì lấy đề đầu tiên. */
 const chooseVariant = (dot: AssessmentComponent, maDe?: string): ExamVariant | undefined => {
   if (maDe && maDe !== 'ALL') {
-    const found = dot.maDeList.find((v) => v.id === maDe || v.maDe === maDe)
+    const found = dot.maDeList.find((v) => v.maDe === maDe)
     if (found) return found
   }
   return dot.maDeList[0]

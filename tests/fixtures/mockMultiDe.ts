@@ -175,7 +175,7 @@ export function buildMockMultiDeData(): MockMultiDeData {
         {
           cachNhapDiem: 'QUESTION_SCORE',
           dotDanhGiaId: 'GK',
-          deId: 'D1',
+          deId: 'GK_D1',
           diemTheoCau: [
             { questionId: 'GK_D1_C1', diem: 2 },
             { questionId: 'GK_D1_C2', diem: 2 },
@@ -198,7 +198,7 @@ export function buildMockMultiDeData(): MockMultiDeData {
         {
           cachNhapDiem: 'QUESTION_SCORE',
           dotDanhGiaId: 'GK',
-          deId: 'D2',
+          deId: 'GK_D2',
           diemTheoCau: [
             { questionId: 'GK_D2_C1', diem: 2 },
             { questionId: 'GK_D2_C2', diem: 1 },

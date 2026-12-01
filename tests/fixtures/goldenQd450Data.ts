@@ -344,7 +344,7 @@ export const HUNG_SCORE_RECORD: StudentCourseScoreRecord = {
     {
       cachNhapDiem: 'QUESTION_SCORE',
       dotDanhGiaId: 'KT1',
-      deId: 'D1',
+      deId: 'KT1_D1',
       diemTheoCau: [
         { questionId: 'KT1_1.1', diem: 7.5 },
         { questionId: 'KT1_1.2', diem: 6.3 },
@@ -354,7 +354,7 @@ export const HUNG_SCORE_RECORD: StudentCourseScoreRecord = {
     {
       cachNhapDiem: 'QUESTION_SCORE',
       dotDanhGiaId: 'KT2',
-      deId: 'D1',
+      deId: 'KT2_D1',
       diemTheoCau: [
         { questionId: 'KT2_1.4', diem: 6.7 },
         { questionId: 'KT2_2.1', diem: 5.0 },
@@ -364,7 +364,7 @@ export const HUNG_SCORE_RECORD: StudentCourseScoreRecord = {
     {
       cachNhapDiem: 'QUESTION_SCORE',
       dotDanhGiaId: 'CK',
-      deId: 'D1',
+      deId: 'CK_D1',
       diemTheoCau: [
         { questionId: 'CK_1.1', diem: 7.1 },
         { questionId: 'CK_1.2', diem: 6.0 },

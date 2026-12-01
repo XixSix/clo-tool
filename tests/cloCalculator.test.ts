@@ -124,7 +124,7 @@ describe('CLO Calculator Engine', () => {
           {
             cachNhapDiem: 'QUESTION_SCORE',
             dotDanhGiaId: 'KT1',
-            deId: 'D1',
+            deId: 'KT1_D1',
             diemTheoCau: [
               { questionId: 'KT1_1.1', diem: 8 },
               { questionId: 'KT1_1.2', diem: 8 },
@@ -134,7 +134,7 @@ describe('CLO Calculator Engine', () => {
           {
             cachNhapDiem: 'QUESTION_SCORE',
             dotDanhGiaId: 'KT2',
-            deId: 'D1',
+            deId: 'KT2_D1',
             diemTheoCau: [
               { questionId: 'KT2_1.4', diem: 8 },
               { questionId: 'KT2_2.1', diem: 8 },
@@ -144,7 +144,7 @@ describe('CLO Calculator Engine', () => {
           {
             cachNhapDiem: 'QUESTION_SCORE',
             dotDanhGiaId: 'CK',
-            deId: 'D1',
+            deId: 'CK_D1',
             diemTheoCau: [
               { questionId: 'CK_1.1', diem: 'VT' },
               { questionId: 'CK_1.2', diem: 'VT' },

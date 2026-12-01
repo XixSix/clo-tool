@@ -85,29 +85,26 @@ export const calculateCellScores = (
   let soVangKhongPhep = 0
   let soVangCoPhep = 0
 
-  const pushZeroCells = (dot: AssessmentComponent): AssessmentCLOScore[] =>
-    dot.cloList.map((m) => ({ cloId: m.cloId, diem: 0 }))
-
   for (const dot of course.dotDanhGia) {
     const entry = record.diemTheoDotDanhGia.find((e) => e.dotDanhGiaId === dot.id)
 
-    // Chưa có dữ liệu cho đợt này → cả đợt 0 điểm và cảnh báo thiếu dữ liệu.
+    // Chưa có điểm cho đợt này → cả đợt 0 điểm và cảnh báo thiếu dữ liệu.
     if (!entry) {
       const isFinal = dot.nhom === 'CK'
+
       issues.push({
         level: 'warning',
         code: isFinal ? 'MISSING_FINAL_ENTRY' : 'MISSING_ASSESSMENT',
         scope: 'student',
-        message: isFinal
-          ? `Chưa nhập điểm đợt "${dot.tenDotDanhGia}" (coi như vắng thi, tính 0).`
-          : `Chưa nhập điểm cho đợt "${dot.tenDotDanhGia}" (tính 0).`,
+        message: `Chưa nhập điểm cho đợt "${dot.tenDotDanhGia}" (tính 0).`,
         dotDanhGiaId: dot.id
       })
+
       dotResults.push({
         dotDanhGiaId: dot.id,
         nhom: dot.nhom,
         diem: 0,
-        clo: pushZeroCells(dot)
+        clo: dot.cloList.map((m) => ({ cloId: m.cloId, diem: 0 }))
       })
       continue
     }
@@ -125,8 +122,7 @@ export const calculateCellScores = (
     const cells: AssessmentCLOScore[] = []
 
     if (entry.cachNhapDiem === 'QUESTION_SCORE') {
-      const variant =
-        dot.maDeList.find((v) => v.id === entry.deId || v.maDe === entry.deId) ?? dot.maDeList[0]
+      const variant = dot.maDeList.find((v) => v.id === entry.deId) ?? dot.maDeList[0]
 
       const dedupe = (questions: (typeof dot.maDeList)[number]['cauHoi']) => {
         const seen = new Set<string>()
