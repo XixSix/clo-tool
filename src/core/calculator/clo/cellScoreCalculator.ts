@@ -5,7 +5,6 @@ import { attendanceFactor } from '../attendance'
 import { deriveIssueFlags } from './issueFlags'
 import type {
   AssessmentCLOScore,
-  AssessmentComponent,
   AssessmentResult,
   AttendanceRule,
   Course,
