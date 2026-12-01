@@ -55,7 +55,7 @@ src/
   core/               # Engine thuần TS, không import Electron/React
     types/            # Kiểu dữ liệu theo miền (course, student, result, …)
     io/               # Đọc bảng điểm thô, sinh template điểm thô
-    calculator/       # attendance/ (chuyên cần), clo/ (ô → CLO → nhóm → học phần), plo/
+    calculator/       # attendance/ (chuyên cần), cell/ (ô), clo/ (ô→CLO), group/ (nhóm), courseScore/ (điểm HP), classSummary/ (lớp), evaluate/ (orchestrator), plo/
     exporter/         # Xuất Excel + biểu đồ PNG
   main/               # Electron main + IPC xử lý file
   preload/            # Cầu nối an toàn ra window.api

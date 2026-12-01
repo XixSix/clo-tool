@@ -108,14 +108,14 @@ Ba nhóm code bị copy nhiều nơi, đã dồn về một mối:
 ### B3. Chế độ `final_only` không làm tròn điểm cuối
 
 - **Vị trí**: `src/core/rules/rounding.ts:35-44` (`roundStep` trả nguyên `val` khi `final_only`),
-  `src/core/calculator/clo/courseScoreCalculator.ts:44,53`.
+  `src/core/calculator/courseScore/courseScoreCalculator.ts:44,53`.
 - **Hậu quả**: bật `final_only` → điểm học phần có nhiều chữ số thập phân (vì cả bước cuối cũng bỏ làm tròn).
 - **Gợi ý**: tách hàm "làm tròn kết quả cuối" khỏi `roundStep`, hoặc thêm cờ cho bước cuối.
 
 ### B4. "Điểm quá trình" không theo trọng số 20/30 — CẦN CHỐT
 
 - **Vị trí**: `src/core/calculator/clo/cloScoreCalculator.ts:132-138`
-  (`(CC + GK) / 2`) so với `src/core/calculator/clo/courseScoreCalculator.ts:39-42`
+  (`(CC + GK) / 2`) so với `src/core/calculator/courseScore/courseScoreCalculator.ts:39-42`
   (`0.2·CC + 0.3·GK + 0.5·CK`).
 - **Vấn đề**: hai con số cùng ý nghĩa "điểm quá trình" nhưng khác công thức → lệch nhau.
 - **Cần chủ dự án chốt**: theo 20/30 (đồng nhất với điểm học phần) hay trung bình đơn giản?
@@ -134,7 +134,7 @@ Ba nhóm code bị copy nhiều nơi, đã dồn về một mối:
 
 ### B7. `mean_of_ratios` xử lý câu 0 điểm / câu trống
 
-- **Vị trí**: `src/core/calculator/clo/cellScoreCalculator.ts:83-92`.
+- **Vị trí**: `src/core/calculator/cell/cellScoreCalculator.ts:83-92`.
 - **Hiện tại**: câu trống có `diemToiDa > 0` → đẩy ratio 0 (đúng Quyết định #9);
   câu có `diemToiDa = 0` → **không vào mẫu số**.
 - **Cần xác nhận**: câu `diemToiDa = 0` có nên tính vào mẫu số (giữ trọng số) không?
@@ -182,7 +182,7 @@ Ba nhóm code bị copy nhiều nơi, đã dồn về một mối:
 ### C3. Validator hiểu `maDe` rỗng = "mọi đề", nhưng engine thì không
 
 - **Vị trí**: `src/core/validator/course/examValidator.ts:51,164-171` vs
-  `src/core/calculator/clo/cellScoreCalculator.ts:205-209`.
+  `src/core/calculator/cell/cellScoreCalculator.ts:205-209`.
 - **Hiện tại**: engine chỉ gộp câu của mọi đề khi **sinh viên** khai `deId = 'ALL'`;
   SV có mã đề riêng chỉ nhận câu của đề đó.
 - **Hậu quả**: câu chung có thể rơi khỏi điểm của SV mà validator không báo.
@@ -243,11 +243,11 @@ Ba nhóm code bị copy nhiều nơi, đã dồn về một mối:
 
 1. `src/core/types/` — hiểu model: `Course`, `AssessmentComponent`, `ExamVariant`, `StudentCourseResult`.
 2. `src/core/rules/` — `roundHalfUp`, `roundStep`, `DEFAULT_BUSINESS_RULES`, `DEFAULT_ATTENDANCE_RULES`.
-3. `src/core/calculator/clo/cellScoreCalculator.ts` — trái tim engine: điểm theo ô (đợt × CLO).
-4. `src/core/calculator/clo/cloScoreCalculator.ts` — CLO toàn HP, nhóm CC/GK/CK, TBC.
-5. `src/core/calculator/clo/courseScoreCalculator.ts` — điểm học phần (QD450 vs RAW_POINTS).
+3. `src/core/calculator/cell/` — trái tim engine: điểm theo ô (đợt × CLO), điểm từng câu, trọng số ô.
+4. `src/core/calculator/clo/` + `calculator/group/` — CLO toàn HP, TBC CLO; điểm nhóm CC/GK/CK.
+5. `src/core/calculator/courseScore/courseScoreCalculator.ts` — điểm học phần (QD450 vs RAW_POINTS).
 6. `src/core/calculator/plo/ploCalculator.ts` — cây PLO → PLO thành phần → PI → CLO.
-7. `src/core/calculator/clo/classSummaryCalculator.ts` — thống kê lớp.
+7. `src/core/calculator/classSummary/classSummaryCalculator.ts` — thống kê lớp.
 8. `src/core/io/gradeSheetParser/` — luồng đọc file: header → student → `toStudentRecords`.
 9. `src/core/validator/` — 4 nhóm: course, gradeSheet, integrity, helpers.
 10. `src/core/exporter/finalGradesReport.ts` — xuất Excel (số liệu phải khớp engine).

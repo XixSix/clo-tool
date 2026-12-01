@@ -6,10 +6,8 @@
  * lại engine trong `src/core`.
  */
 
-import {
-  calculateGroupScores,
-  calculatePhaseCloScores
-} from '@core/calculator/clo/cloScoreCalculator'
+import { calculatePhaseCloScores } from '@core/calculator/clo'
+import { calculateGroupScores } from '@core/calculator/group'
 import { numberToWordsVi } from '@core/utils/numberToWordsVi'
 import type {
   AssessmentGroup,

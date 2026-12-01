@@ -3,7 +3,7 @@
  * Quy chuẩn: Đại học Thành Đông (QĐ 450/QĐ-ĐHTĐ ngày 07/8/2024)
  */
 
-import { calculateClassSummary } from './classSummaryCalculator'
+import { calculateClassSummary } from '../classSummary/classSummaryCalculator'
 import { emptyScoreRecord, evaluateStudent } from './studentCalculator'
 import type {
   AttendanceRule,

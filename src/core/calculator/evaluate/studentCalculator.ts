@@ -2,9 +2,10 @@
  * Module điều phối quy trình đánh giá kết quả học tập cho 1 sinh viên.
  */
 
-import { calculateCellScores } from './cellScoreCalculator'
-import { calculateCloResults, calculateGroupScores, calculateTbcClo } from './cloScoreCalculator'
-import { calculateCourseScores } from './courseScoreCalculator'
+import { calculateCellScores } from '../cell/cellScoreCalculator'
+import { calculateCloResults, calculateTbcClo } from '../clo/cloScoreCalculator'
+import { calculateGroupScores } from '../group/groupScoreCalculator'
+import { calculateCourseScores } from '../courseScore/courseScoreCalculator'
 import { calculatePloResults } from '../plo'
 import type {
   AttendanceRule,

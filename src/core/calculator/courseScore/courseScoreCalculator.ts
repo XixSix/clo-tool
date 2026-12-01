@@ -6,7 +6,7 @@
 import Decimal from 'decimal.js'
 import { roundStep } from '../../rules'
 import type { AssessmentGroup, AssessmentResult, CLOResult, Course } from '../../types'
-import type { GroupScoreDetail } from './cloScoreCalculator'
+import type { GroupScoreDetail } from '../group/groupScoreCalculator'
 
 export interface CourseScoreCalculationResult {
   courseScore: number

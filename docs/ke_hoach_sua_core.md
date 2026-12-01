@@ -146,13 +146,13 @@ utils/
 
 ### 4.1. Thay đổi
 
-| File                                                    | Việc                                                                                                                                                         | Lỗi    |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
-| Toàn bộ `calculator/`                                   | Thay `roundScore(x, course)` bằng `roundStep(x, mode)`; xóa `calculator/weightedMean.ts`; import `weightedMeanOf` từ `rules/`; **thêm `mode`** vào chuỗi gọi | –      |
-| `clo/cellScoreCalculator.ts`                            | `CellCalculationOptions` thêm `mode` bắt buộc; `cellScoreFromQuestions` trả `rawScore` → `diemTho`                                                           | B8     |
-| `clo/courseScoreCalculator.ts`                          | `roundFinal` cho điểm HP; trọng số CC/GK/CK vào `BusinessRules` (chờ Q1)                                                                                     | B3, B4 |
-| `clo/cloScoreCalculator.ts`                             | `tbQuaTrinh` theo trọng số nhóm (Q1); điểm CLO toàn phần `roundFinal` (Q4)                                                                                   | B4, B3 |
-| `clo/classSummaryCalculator.ts`, `plo/ploCalculator.ts` | Điểm cuối dùng `roundFinal` (Q4)                                                                                                                             | B3     |
+| File                                                             | Việc                                                                                                                                                         | Lỗi    |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| Toàn bộ `calculator/`                                            | Thay `roundScore(x, course)` bằng `roundStep(x, mode)`; xóa `calculator/weightedMean.ts`; import `weightedMeanOf` từ `rules/`; **thêm `mode`** vào chuỗi gọi | –      |
+| `cell/cellScoreCalculator.ts`                                    | `CellCalculationOptions` thêm `mode` bắt buộc; `cellScoreFromQuestions` trả `rawScore` → `diemTho`                                                           | B8     |
+| `courseScore/courseScoreCalculator.ts`                           | `roundFinal` cho điểm HP; trọng số CC/GK/CK vào `BusinessRules` (chờ Q1)                                                                                     | B3, B4 |
+| `clo/cloScoreCalculator.ts`, `group/groupScoreCalculator.ts`     | `tbQuaTrinh` theo trọng số nhóm (Q1); điểm CLO toàn phần `roundFinal` (Q4)                                                                                   | B4, B3 |
+| `classSummary/classSummaryCalculator.ts`, `plo/ploCalculator.ts` | Điểm cuối dùng `roundFinal` (Q4)                                                                                                                             | B3     |
 
 ### 4.2. Resolve `mode` ở biên
 

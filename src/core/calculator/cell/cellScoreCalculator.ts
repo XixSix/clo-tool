@@ -1,16 +1,15 @@
-import Decimal from 'decimal.js'
 import { roundStep, weightedMeanOf } from '../../rules'
 import { DEFAULT_ATTENDANCE_RULES } from '../../rules/defaults'
 import { attendanceFactor } from '../attendance'
-import { deriveIssueFlags } from './issueFlags'
+import { cellScoreFromQuestions } from './cellScoreFromQuestions'
 import type {
   AssessmentCLOScore,
   AssessmentResult,
   AttendanceRule,
   Course,
   Issue,
-  StudentCourseScoreRecord,
-  StudentQuestionScore
+  IssueCode,
+  StudentCourseScoreRecord
 } from '../../types'
 
 export interface CellCalculationContext {
@@ -22,50 +21,22 @@ export interface CellCalculationContext {
   attendance: { soVangKhongPhep: number; soVangCoPhep: number }
 }
 
-function cellScoreFromQuestions(
-  questions: { id: string; diemToiDa: number }[],
-  scores: StudentQuestionScore[],
-  course: Course
-): { score: number; hasVT: boolean; hasMissing: boolean } {
-  let totalEarned = new Decimal(0)
-  let totalMax = new Decimal(0)
-  const ratios: number[] = []
-  let hasVT = false
-  let hasMissing = false
+/** Cờ trạng thái SV suy ra từ mã issue — nguồn duy nhất, không gán tay ở các nhánh. */
+const FLAG_BY_CODE: Partial<Record<IssueCode, { missing?: true; absentFinal?: true }>> = {
+  MISSING_ASSESSMENT: { missing: true },
+  MISSING_FINAL_ENTRY: { missing: true, absentFinal: true },
+  MISSING_EXAM_VARIANT: { missing: true },
+  UNKNOWN_EXAM_VARIANT: { missing: true },
+  MISSING_QUESTION_SCORE: { missing: true },
+  MISSING_CLO_SCORE: { missing: true },
+  ABSENT_FINAL_EXAM: { absentFinal: true }
+}
 
-  for (const question of questions) {
-    totalMax = totalMax.add(question.diemToiDa)
-    const raw = scores.find((s) => s.questionId === question.id)?.diem
-
-    if (raw === 'VT') {
-      hasVT = true
-      continue
-    }
-    if (raw === null || raw === undefined) {
-      hasMissing = true
-      if (question.diemToiDa > 0) ratios.push(0)
-      continue
-    }
-    const value = Number(raw)
-    totalEarned = totalEarned.add(value)
-    if (question.diemToiDa > 0) {
-      ratios.push(new Decimal(value).div(question.diemToiDa).toNumber())
-    }
-  }
-
-  if (hasVT) return { score: 0, hasVT, hasMissing }
-
-  let rawScore = 0
-  if (course.quyTac.cachTinhCloBoPhan === 'mean_of_ratios') {
-    if (ratios.length > 0) {
-      const sum = ratios.reduce((acc, r) => acc.add(r), new Decimal(0))
-      rawScore = sum.div(ratios.length).mul(10).toNumber()
-    }
-  } else if (totalMax.gt(0)) {
-    rawScore = totalEarned.div(totalMax).mul(10).toNumber()
-  }
-
-  return { score: roundStep(rawScore, course.quyTac.cheDoLamTron), hasVT: false, hasMissing }
+/** Suy ra `thieuDuLieu` / `vangThiCuoiKy` từ danh sách issue của một SV. */
+const deriveIssueFlags = (issues: Issue[]): { hasMissingData: boolean; isAbsentFinal: boolean } => {
+  const has = (flag: 'missing' | 'absentFinal') =>
+    issues.some((issue) => issue.code !== undefined && FLAG_BY_CODE[issue.code]?.[flag] === true)
+  return { hasMissingData: has('missing'), isAbsentFinal: has('absentFinal') }
 }
 
 /**
