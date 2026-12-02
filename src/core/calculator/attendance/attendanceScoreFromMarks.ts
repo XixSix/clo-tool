@@ -2,17 +2,8 @@ import Decimal from 'decimal.js'
 import { DEFAULT_ATTENDANCE_RULES } from '../../rules/defaults'
 import type { AttendanceRule, StudentAttendanceMark } from '../../types'
 
-export interface AttendanceFactorResult {
-  /** Điểm 0..10 chưa làm tròn (tính bằng Decimal). */
-  rawScore: number
-  soVangKhongPhep: number
-  soVangCoPhep: number
-  /** Ký hiệu không có trong bảng quy đổi (tính hệ số 0). */
-  symbolsLa: string[]
-}
-
 /**
- * Tính chuyên cần của MỘT sinh viên từ ký hiệu điểm danh.
+ * Điểm chuyên cần thô (0..10) của MỘT sinh viên từ ký hiệu điểm danh.
  *
  * CC = (Σ hệ số các buổi ĐÃ DIỄN RA / số buổi ĐÃ DIỄN RA) × 10
  * - Buổi có ký hiệu rỗng (sau trim) = chưa diễn ra → không vào mẫu số.
@@ -27,10 +18,17 @@ export interface AttendanceFactorResult {
  * @returns `rawScore` (0..10, chưa làm tròn), số vắng không phép / có phép
  *   và `symbolsLa` để tầng trên sinh cảnh báo
  */
-export const attendanceFactor = (
+export const attendanceScoreFromMarks = (
   marks: readonly StudentAttendanceMark[],
   rules: AttendanceRule[] = DEFAULT_ATTENDANCE_RULES
-): AttendanceFactorResult => {
+): {
+  /** Điểm 0..10 chưa làm tròn (tính bằng Decimal). */
+  rawScore: number
+  soVangKhongPhep: number
+  soVangCoPhep: number
+  /** Ký hiệu không có trong bảng quy đổi (tính hệ số 0). */
+  symbolsLa: string[]
+} => {
   const ruleMap = new Map(rules.map((r) => [r.kyHieu.trim().toUpperCase(), r.heSo]))
   let heSoSum = new Decimal(0)
   let soBuoi = 0

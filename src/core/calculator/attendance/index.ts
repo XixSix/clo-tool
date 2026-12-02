@@ -1,1 +1,1 @@
-export * from './attendanceCalculator'
+export * from './attendanceScoreFromMarks'

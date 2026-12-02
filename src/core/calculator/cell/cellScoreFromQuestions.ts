@@ -1,22 +1,22 @@
 import Decimal from 'decimal.js'
-import { roundStep } from '../../rules'
-import type { Course, StudentQuestionScore } from '../../types'
+import type { BusinessRules, ExamQuestion, StudentQuestionScore } from '../../types'
 
 /**
- * Điểm 0..10 của MỘT ô (đợt, CLO) từ điểm các câu hỏi của đề SV làm.
+ * Điểm thô (0..10) của MỘT ô (đợt, CLO) từ điểm các câu hỏi của đề SV làm.
  *
- * - Câu `VT` (vắng thi) → ô 0 điểm, `hasVT` để tầng trên báo vắng thi.
+ * - Câu `VT` (vắng thi) → 0 điểm, `hasVT` để tầng trên báo vắng thi.
  * - Câu trống → tính 0 nhưng giữ trọng số, `hasMissing` để cảnh báo (Quyết định #9).
  * - Quy tắc `mean_of_ratios`: trung bình tỷ lệ đạt từng câu × 10;
  *   còn lại: `Σđiểm / ΣđiểmTốiĐa × 10`.
+ * - Không làm tròn: trả `rawScore` thô để caller tự áp `cheDoLamTron`.
  *
- * @returns `score` đã làm tròn theo `cheDoLamTron`, kèm cờ vắng thi / thiếu dữ liệu
+ * @returns `rawScore` (0..10, chưa làm tròn), kèm cờ vắng thi / thiếu dữ liệu
  */
 export const cellScoreFromQuestions = (
-  questions: { id: string; diemToiDa: number }[],
+  questions: readonly ExamQuestion[],
   scores: StudentQuestionScore[],
-  course: Course
-): { score: number; hasVT: boolean; hasMissing: boolean } => {
+  cachTinhCloBoPhan: BusinessRules['cachTinhCloBoPhan']
+): { rawScore: number; hasVT: boolean; hasMissing: boolean } => {
   let totalEarned = new Decimal(0)
   let totalMax = new Decimal(0)
   const ratios: number[] = []
@@ -36,17 +36,16 @@ export const cellScoreFromQuestions = (
       if (question.diemToiDa > 0) ratios.push(0)
       continue
     }
-    const value = Number(raw)
-    totalEarned = totalEarned.add(value)
+    totalEarned = totalEarned.add(raw)
     if (question.diemToiDa > 0) {
-      ratios.push(new Decimal(value).div(question.diemToiDa).toNumber())
+      ratios.push(new Decimal(raw).div(question.diemToiDa).toNumber())
     }
   }
 
-  if (hasVT) return { score: 0, hasVT, hasMissing }
+  if (hasVT) return { rawScore: 0, hasVT, hasMissing }
 
   let rawScore = 0
-  if (course.quyTac.cachTinhCloBoPhan === 'mean_of_ratios') {
+  if (cachTinhCloBoPhan === 'mean_of_ratios') {
     if (ratios.length > 0) {
       const sum = ratios.reduce((acc, r) => acc.add(r), new Decimal(0))
       rawScore = sum.div(ratios.length).mul(10).toNumber()
@@ -55,5 +54,5 @@ export const cellScoreFromQuestions = (
     rawScore = totalEarned.div(totalMax).mul(10).toNumber()
   }
 
-  return { score: roundStep(rawScore, course.quyTac.cheDoLamTron), hasVT: false, hasMissing }
+  return { rawScore, hasVT: false, hasMissing }
 }

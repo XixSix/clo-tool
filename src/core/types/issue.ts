@@ -7,7 +7,7 @@ export type IssueScope =
 
 /**
  * Mã máy đọc của vấn đề. Validators chưa gán mã nên `Issue.code` để tùy chọn;
- * calculator và parser phải gán để suy ra cờ trạng thái.
+ * calculator và parser nên gán để phân loại cảnh báo.
  */
 export type IssueCode =
   | 'MISSING_ASSESSMENT'

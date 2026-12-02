@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attendanceFactor } from '@core/calculator/attendance'
+import { attendanceScoreFromMarks } from '@core/calculator/attendance'
 import { DEFAULT_ATTENDANCE_RULES } from '@core/rules'
 import type { AttendanceRule } from '@core/types'
 
@@ -9,9 +9,9 @@ const marks = (...symbols: string[]): { buoiDiemDanhId: string; kyHieu: string }
 const rules = (...pairs: [string, number][]): AttendanceRule[] =>
   pairs.map(([kyHieu, heSo]) => ({ kyHieu, heSo }))
 
-describe('attendanceFactor — công thức CC cơ bản', () => {
+describe('attendanceScoreFromMarks — công thức CC cơ bản', () => {
   it('tất cả X → 10', () => {
-    const result = attendanceFactor(marks('X', 'X', 'X', 'X'))
+    const result = attendanceScoreFromMarks(marks('X', 'X', 'X', 'X'))
     expect(result.rawScore).toBe(10)
     expect(result.soVangKhongPhep).toBe(0)
     expect(result.soVangCoPhep).toBe(0)
@@ -19,18 +19,18 @@ describe('attendanceFactor — công thức CC cơ bản', () => {
   })
 
   it('trộn X/OL/M/V-CP/V → Σhệ số / số buổi × 10', () => {
-    const result = attendanceFactor(marks('X', 'OL', 'M', 'V-CP', 'V'))
+    const result = attendanceScoreFromMarks(marks('X', 'OL', 'M', 'V-CP', 'V'))
     expect(result.rawScore).toBe(6)
     expect(result.soVangKhongPhep).toBe(1)
     expect(result.soVangCoPhep).toBe(1)
   })
 
   it('một buổi M → 5', () => {
-    expect(attendanceFactor(marks('M')).rawScore).toBe(5)
+    expect(attendanceScoreFromMarks(marks('M')).rawScore).toBe(5)
   })
 
   it('danh sách rỗng → 0, không cảnh báo', () => {
-    const result = attendanceFactor([])
+    const result = attendanceScoreFromMarks([])
     expect(result.rawScore).toBe(0)
     expect(result.symbolsLa).toEqual([])
     expect(result.soVangKhongPhep).toBe(0)
@@ -38,15 +38,15 @@ describe('attendanceFactor — công thức CC cơ bản', () => {
   })
 
   it('tất cả V → 0 và đếm đủ vắng không phép', () => {
-    const result = attendanceFactor(marks('V', 'V', 'V'))
+    const result = attendanceScoreFromMarks(marks('V', 'V', 'V'))
     expect(result.rawScore).toBe(0)
     expect(result.soVangKhongPhep).toBe(3)
   })
 })
 
-describe('attendanceFactor — buổi chưa diễn ra', () => {
+describe('attendanceScoreFromMarks — buổi chưa diễn ra', () => {
   it('toàn ô trống → 0', () => {
-    const result = attendanceFactor(marks('', '', ''))
+    const result = attendanceScoreFromMarks(marks('', '', ''))
     expect(result.rawScore).toBe(0)
     expect(result.soVangKhongPhep).toBe(0)
     expect(result.soVangCoPhep).toBe(0)
@@ -54,79 +54,79 @@ describe('attendanceFactor — buổi chưa diễn ra', () => {
   })
 
   it('ô trống không vào mẫu số', () => {
-    const result = attendanceFactor(marks('X', 'V', '', ''))
+    const result = attendanceScoreFromMarks(marks('X', 'V', '', ''))
     expect(result.rawScore).toBe(5)
     expect(result.soVangKhongPhep).toBe(1)
   })
 
   it('ký hiệu chỉ toàn khoảng trắng coi như ô trống', () => {
-    expect(attendanceFactor(marks('   ')).rawScore).toBe(0)
+    expect(attendanceScoreFromMarks(marks('   ')).rawScore).toBe(0)
   })
 })
 
-describe('attendanceFactor — vắng và ký hiệu lạ', () => {
+describe('attendanceScoreFromMarks — vắng và ký hiệu lạ', () => {
   it('V-CP hệ số 0,5 và đếm vắng có phép', () => {
-    const result = attendanceFactor(marks('V-CP', 'V-CP'))
+    const result = attendanceScoreFromMarks(marks('V-CP', 'V-CP'))
     expect(result.rawScore).toBe(5)
     expect(result.soVangCoPhep).toBe(2)
     expect(result.soVangKhongPhep).toBe(0)
   })
 
   it('ký hiệu lạ vẫn tính vào mẫu số', () => {
-    const result = attendanceFactor(marks('X', 'P'))
+    const result = attendanceScoreFromMarks(marks('X', 'P'))
     expect(result.rawScore).toBe(5)
     expect(result.symbolsLa).toEqual(['P'])
   })
 
   it('nhiều ký hiệu lạ giữ nguyên thứ tự xuất hiện', () => {
-    const result = attendanceFactor(marks('X', 'P', 'Q'))
+    const result = attendanceScoreFromMarks(marks('X', 'P', 'Q'))
     expect(result.rawScore).toBeCloseTo(3.3333, 3)
     expect(result.symbolsLa).toEqual(['P', 'Q'])
   })
 
   it('"vcp" không gạch: đếm vắng có phép nhưng hệ số 0 (hành vi hiện tại)', () => {
-    const result = attendanceFactor(marks('vcp'))
+    const result = attendanceScoreFromMarks(marks('vcp'))
     expect(result.rawScore).toBe(0)
     expect(result.soVangCoPhep).toBe(1)
     expect(result.symbolsLa).toEqual(['vcp'])
   })
 })
 
-describe('attendanceFactor — chuẩn hoá ký hiệu', () => {
+describe('attendanceScoreFromMarks — chuẩn hoá ký hiệu', () => {
   it('trim và không phân biệt hoa thường', () => {
-    expect(attendanceFactor(marks(' x ', 'ol ')).rawScore).toBe(10)
+    expect(attendanceScoreFromMarks(marks(' x ', 'ol ')).rawScore).toBe(10)
   })
 
   it('V-CP viết thường vẫn khớp bảng quy đổi', () => {
-    const result = attendanceFactor(marks('v-cp', ' m '))
+    const result = attendanceScoreFromMarks(marks('v-cp', ' m '))
     expect(result.rawScore).toBe(5)
     expect(result.soVangCoPhep).toBe(1)
   })
 
   it('V và v cùng là vắng không phép', () => {
-    expect(attendanceFactor(marks('V', 'v')).soVangKhongPhep).toBe(2)
+    expect(attendanceScoreFromMarks(marks('V', 'v')).soVangKhongPhep).toBe(2)
   })
 
   it('symbolsLa giữ chữ gốc sau trim, không uppercase', () => {
-    expect(attendanceFactor(marks(' p ')).symbolsLa).toEqual(['p'])
+    expect(attendanceScoreFromMarks(marks(' p ')).symbolsLa).toEqual(['p'])
   })
 })
 
-describe('attendanceFactor — bảng quy đổi tuỳ biến', () => {
+describe('attendanceScoreFromMarks — bảng quy đổi tuỳ biến', () => {
   it('rules truyền vào thay hoàn toàn bảng mặc định', () => {
-    const result = attendanceFactor(marks('P', 'X'), rules(['P', 1]))
+    const result = attendanceScoreFromMarks(marks('P', 'X'), rules(['P', 1]))
     expect(result.rawScore).toBe(5)
     expect(result.symbolsLa).toEqual(['X'])
   })
 
   it('rules rỗng → mọi ký hiệu đều lạ', () => {
-    const result = attendanceFactor(marks('X'), [])
+    const result = attendanceScoreFromMarks(marks('X'), [])
     expect(result.rawScore).toBe(0)
     expect(result.symbolsLa).toEqual(['X'])
   })
 
   it('trùng kyHieu trong rules → dòng sau thắng (Map)', () => {
-    const result = attendanceFactor(marks('X'), [
+    const result = attendanceScoreFromMarks(marks('X'), [
       { kyHieu: 'X', heSo: 1 },
       { kyHieu: 'X', heSo: 0.5 }
     ])
@@ -134,29 +134,29 @@ describe('attendanceFactor — bảng quy đổi tuỳ biến', () => {
   })
 
   it('kyHieu trong rules được trim/uppercase khi dựng bảng tra', () => {
-    const result = attendanceFactor(marks('V-CP'), rules([' v-cp ', 0.5]))
+    const result = attendanceScoreFromMarks(marks('V-CP'), rules([' v-cp ', 0.5]))
     expect(result.rawScore).toBe(5)
     expect(result.soVangCoPhep).toBe(1)
   })
 })
 
-describe('attendanceFactor — số học và giới hạn cấu hình (B9)', () => {
+describe('attendanceScoreFromMarks — số học và giới hạn cấu hình (B9)', () => {
   it('Decimal giữ đúng 6.25, không lỗi float', () => {
-    expect(attendanceFactor(marks('X', 'OL', 'M', 'V')).rawScore).toBe(6.25)
+    expect(attendanceScoreFromMarks(marks('X', 'OL', 'M', 'V')).rawScore).toBe(6.25)
   })
 
   it('trung bình lẻ cho kết quả đúng', () => {
-    expect(attendanceFactor(marks('X', 'M', 'V')).rawScore).toBe(5)
+    expect(attendanceScoreFromMarks(marks('X', 'M', 'V')).rawScore).toBe(5)
   })
 
   // Characterization: công thức giả định heSo ∈ [0, 1]; chưa có validate (B9).
   it('characterization: heSo = 2 làm CC vượt thang 10', () => {
-    const result = attendanceFactor(marks('X', 'X', 'X', 'X'), rules(['X', 2]))
+    const result = attendanceScoreFromMarks(marks('X', 'X', 'X', 'X'), rules(['X', 2]))
     expect(result.rawScore).toBe(20)
   })
 
   it('characterization: heSo âm cho điểm âm (chưa chặn)', () => {
-    const result = attendanceFactor(marks('V'), rules(['V', -1]))
+    const result = attendanceScoreFromMarks(marks('V'), rules(['V', -1]))
     expect(result.rawScore).toBe(-10)
   })
 

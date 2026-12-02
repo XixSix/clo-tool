@@ -1,14 +1,16 @@
 import { roundStep, weightedMeanOf } from '../../rules'
 import { DEFAULT_ATTENDANCE_RULES } from '../../rules/defaults'
-import { attendanceFactor } from '../attendance'
+import { attendanceScoreFromMarks } from '../attendance'
 import { cellScoreFromQuestions } from './cellScoreFromQuestions'
+import { cellScoreFromDirectCLO } from './cellScoreFromDirectCLO'
 import type {
   AssessmentCLOScore,
   AssessmentResult,
   AttendanceRule,
   Course,
   Issue,
-  IssueCode,
+  IssueLevel,
+  IssueScope,
   StudentCourseScoreRecord
 } from '../../types'
 
@@ -21,23 +23,8 @@ export interface CellCalculationContext {
   attendance: { soVangKhongPhep: number; soVangCoPhep: number }
 }
 
-/** Cờ trạng thái SV suy ra từ mã issue — nguồn duy nhất, không gán tay ở các nhánh. */
-const FLAG_BY_CODE: Partial<Record<IssueCode, { missing?: true; absentFinal?: true }>> = {
-  MISSING_ASSESSMENT: { missing: true },
-  MISSING_FINAL_ENTRY: { missing: true, absentFinal: true },
-  MISSING_EXAM_VARIANT: { missing: true },
-  UNKNOWN_EXAM_VARIANT: { missing: true },
-  MISSING_QUESTION_SCORE: { missing: true },
-  MISSING_CLO_SCORE: { missing: true },
-  ABSENT_FINAL_EXAM: { absentFinal: true }
-}
-
-/** Suy ra `thieuDuLieu` / `vangThiCuoiKy` từ danh sách issue của một SV. */
-const deriveIssueFlags = (issues: Issue[]): { hasMissingData: boolean; isAbsentFinal: boolean } => {
-  const has = (flag: 'missing' | 'absentFinal') =>
-    issues.some((issue) => issue.code !== undefined && FLAG_BY_CODE[issue.code]?.[flag] === true)
-  return { hasMissingData: has('missing'), isAbsentFinal: has('absentFinal') }
-}
+const WARNING: IssueLevel = 'warning'
+const SCOPE_STUDENT: IssueScope = 'student'
 
 /**
  * Tính điểm các ô (đợt, CLO) và điểm từng đợt cho một sinh viên.
@@ -51,6 +38,8 @@ export const calculateCellScores = (
 ): CellCalculationContext => {
   const dotResults: AssessmentResult[] = []
   const issues: Issue[] = []
+  let hasMissingData = false
+  let isAbsentFinal = false
   let soVangKhongPhep = 0
   let soVangCoPhep = 0
 
@@ -60,11 +49,13 @@ export const calculateCellScores = (
     // Chưa có đợt này → cả đợt 0 điểm và cảnh báo thiếu dữ liệu.
     if (!entry) {
       const isFinal = dot.nhom === 'CK'
+      hasMissingData = true
+      if (isFinal) isAbsentFinal = true
 
       issues.push({
-        level: 'warning',
+        level: WARNING,
         code: isFinal ? 'MISSING_FINAL_ENTRY' : 'MISSING_ASSESSMENT',
-        scope: 'student',
+        scope: SCOPE_STUDENT,
         message: `Chưa nhập điểm cho đợt "${dot.tenDotDanhGia}" (tính 0).`,
         dotDanhGiaId: dot.id
       })
@@ -78,11 +69,12 @@ export const calculateCellScores = (
       continue
     }
 
+    //  Khác cách nhập điểm
     if (entry.cachNhapDiem !== dot.cachNhapDiem) {
       issues.push({
-        level: 'warning',
+        level: WARNING,
         code: 'ENTRY_MODE_MISMATCH',
-        scope: 'student',
+        scope: SCOPE_STUDENT,
         message: `Dữ liệu nhập của đợt "${dot.tenDotDanhGia}" không khớp cách nhập điểm đã khai báo.`,
         dotDanhGiaId: dot.id
       })
@@ -90,25 +82,31 @@ export const calculateCellScores = (
 
     const cells: AssessmentCLOScore[] = []
 
+    // Nhập theo câu hỏi
     if (entry.cachNhapDiem === 'QUESTION_SCORE') {
       const variant = dot.maDeList.find((v) => v.id === entry.deId)
 
-      // Không có mã đề nào
+      // Không có mã đề nào đã khai báo
       if (dot.maDeList.length === 0) {
+        hasMissingData = true
         issues.push({
-          level: 'warning',
+          level: WARNING,
           code: 'MISSING_EXAM_VARIANT',
-          scope: 'student',
+          scope: SCOPE_STUDENT,
           message: `Đợt "${dot.tenDotDanhGia}" chưa khai báo mã đề nào.`,
           dotDanhGiaId: dot.id
         })
         for (const mapping of dot.cloList) cells.push({ cloId: mapping.cloId, diem: 0 })
-      } else if (!variant) {
+      }
+
+      // Không có mã đề nào trùng với đề đã khai báo
+      else if (!variant) {
         // deId rỗng hoặc không khớp cấu hình → chấm 0 và cảnh báo.
+        hasMissingData = true
         issues.push({
-          level: 'warning',
+          level: WARNING,
           code: 'UNKNOWN_EXAM_VARIANT',
-          scope: 'student',
+          scope: SCOPE_STUDENT,
           message:
             entry.deId.trim() === ''
               ? `Chưa xác định được mã đề của đợt "${dot.tenDotDanhGia}" (tính 0).`
@@ -116,101 +114,125 @@ export const calculateCellScores = (
           dotDanhGiaId: dot.id
         })
         for (const mapping of dot.cloList) cells.push({ cloId: mapping.cloId, diem: 0 })
-      } else {
+      }
+
+      // Có đề
+      else {
         for (const mapping of dot.cloList) {
-          const questions = variant.cauHoi.filter((q) => q.cloId === mapping.cloId)
+          const questions = variant.cauHoi.filter((q) => q.cloId === mapping.cloId) // Lấy câu hỏi tương ứng với các CLO trong CLO list
           // Không có câu hỏi
           if (questions.length === 0) {
             cells.push({ cloId: mapping.cloId, diem: 0 })
             continue
           }
-          const { score, hasVT, hasMissing } = cellScoreFromQuestions(
+          const { rawScore, hasVT, hasMissing } = cellScoreFromQuestions(
             questions,
             entry.diemTheoCau,
-            course
+            course.quyTac.cachTinhCloBoPhan
           )
           if (hasVT) {
+            if (dot.nhom === 'CK') isAbsentFinal = true
             issues.push({
-              level: 'warning',
+              level: WARNING,
               code: dot.nhom === 'CK' ? 'ABSENT_FINAL_EXAM' : 'ABSENT_ASSESSMENT',
-              scope: 'student',
+              scope: SCOPE_STUDENT,
               message: `Sinh viên vắng thi ở đợt "${dot.tenDotDanhGia}" (tính 0).`,
               dotDanhGiaId: dot.id,
               cloId: mapping.cloId
             })
           } else if (hasMissing) {
+            hasMissingData = true
             issues.push({
-              level: 'warning',
+              level: WARNING,
               code: 'MISSING_QUESTION_SCORE',
-              scope: 'student',
+              scope: SCOPE_STUDENT,
               message: `Thiếu dữ liệu ở một số câu của đợt "${dot.tenDotDanhGia}" (câu trống tính 0).`,
               dotDanhGiaId: dot.id,
               cloId: mapping.cloId
             })
           }
-          cells.push({ cloId: mapping.cloId, diem: score })
+          cells.push({
+            cloId: mapping.cloId,
+            diem: roundStep(rawScore, course.quyTac.cheDoLamTron),
+            diemTho: rawScore
+          })
         }
       }
-    } else if (entry.cachNhapDiem === 'DIRECT_CLO_SCORE') {
+    }
+
+    //  Nhập trực tiếp
+    else if (entry.cachNhapDiem === 'DIRECT_CLO_SCORE') {
       for (const mapping of dot.cloList) {
-        const raw = entry.diemTheoClo.find((c) => c.cloId === mapping.cloId)?.diem
-        if (raw === 'VT') {
+        const { rawScore, hasVT, hasMissing } = cellScoreFromDirectCLO(
+          mapping.cloId,
+          entry.diemTheoClo
+        )
+        if (hasVT) {
+          if (dot.nhom === 'CK') isAbsentFinal = true
           issues.push({
-            level: 'warning',
+            level: WARNING,
             code: dot.nhom === 'CK' ? 'ABSENT_FINAL_EXAM' : 'ABSENT_ASSESSMENT',
-            scope: 'student',
+            scope: SCOPE_STUDENT,
             message: `Sinh viên vắng thi ở đợt "${dot.tenDotDanhGia}" (tính 0).`,
             dotDanhGiaId: dot.id,
             cloId: mapping.cloId
           })
           cells.push({ cloId: mapping.cloId, diem: 0 })
-        } else if (raw === null || raw === undefined) {
+        } else if (hasMissing) {
+          hasMissingData = true
           issues.push({
-            level: 'warning',
+            level: WARNING,
             code: 'MISSING_CLO_SCORE',
-            scope: 'student',
+            scope: SCOPE_STUDENT,
             message: `Chưa nhập điểm trực tiếp cho CLO trong đợt "${dot.tenDotDanhGia}" (tính 0).`,
             dotDanhGiaId: dot.id,
             cloId: mapping.cloId
           })
           cells.push({ cloId: mapping.cloId, diem: 0 })
         } else {
-          const value = Number(raw)
           cells.push({
             cloId: mapping.cloId,
-            diem: roundStep(value, course.quyTac.cheDoLamTron),
-            diemTho: value
+            diem: roundStep(rawScore, course.quyTac.cheDoLamTron),
+            diemTho: rawScore
           })
         }
       }
-    } else {
+    }
+
+    // Nhập theo điểm danh
+    else {
       const {
         rawScore,
         symbolsLa,
         soVangKhongPhep: vangKp,
         soVangCoPhep: vangCp
-      } = attendanceFactor(entry.diemDanh, attendanceRules)
+      } = attendanceScoreFromMarks(entry.diemDanh, attendanceRules)
       soVangKhongPhep += vangKp
       soVangCoPhep += vangCp
       if (symbolsLa.length > 0) {
         issues.push({
-          level: 'warning',
+          level: WARNING,
           code: 'UNKNOWN_ATTENDANCE_SYMBOL',
-          scope: 'student',
+          scope: SCOPE_STUDENT,
           message: `Mã điểm danh lạ: ${symbolsLa.join(', ')} (tính hệ số 0).`,
           dotDanhGiaId: dot.id
         })
       }
-      const rounded = roundStep(rawScore, course.quyTac.cheDoLamTron)
+
       for (const mapping of dot.cloList) {
-        cells.push({ cloId: mapping.cloId, diem: rounded, diemTho: rawScore })
+        cells.push({
+          cloId: mapping.cloId,
+          diem: roundStep(rawScore, course.quyTac.cheDoLamTron),
+          diemTho: rawScore
+        })
       }
     }
 
-    const componentScore = weightedMeanOf(
-      cells.map((cell, idx) => ({ value: cell.diem, weight: dot.cloList[idx]?.tyLePhanBo ?? 0 })),
-      course.quyTac.cheDoLamTron
-    ).value
+    // Tính cả đợt
+    const { rawScore } = weightedMeanOf(
+      cells.map((cell, idx) => ({ value: cell.diem, weight: dot.cloList[idx]?.tyLePhanBo }))
+    )
+    const componentScore = roundStep(rawScore, course.quyTac.cheDoLamTron)
 
     dotResults.push({
       dotDanhGiaId: dot.id,
@@ -223,7 +245,8 @@ export const calculateCellScores = (
   return {
     dotResults,
     issues,
-    ...deriveIssueFlags(issues),
+    hasMissingData,
+    isAbsentFinal,
     attendance: { soVangKhongPhep, soVangCoPhep }
   }
 }

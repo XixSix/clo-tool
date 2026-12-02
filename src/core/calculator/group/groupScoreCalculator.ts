@@ -48,8 +48,8 @@ export function calculateGroupScores(
           weight: cellWeight(dot.trongSoPhanTram, mapping.tyLePhanBo)
         })
       }
-      const { value, totalWeight } = weightedMeanOf(samples, course.quyTac.cheDoLamTron)
-      const score = totalWeight.gt(0) ? value : 0
+      const { rawScore, totalWeight } = weightedMeanOf(samples)
+      const score = totalWeight.gt(0) ? roundStep(rawScore, course.quyTac.cheDoLamTron) : 0
       cloScores[cloId] = score
       sumGroup = sumGroup.add(score)
     }

@@ -46,8 +46,8 @@ function weightedCloAcross(
       })
     }
 
-    const { value, totalWeight } = weightedMeanOf(samples, course.quyTac.cheDoLamTron)
-    if (totalWeight.gt(0)) result[clo.id] = value
+    const { rawScore, totalWeight } = weightedMeanOf(samples)
+    if (totalWeight.gt(0)) result[clo.id] = roundStep(rawScore, course.quyTac.cheDoLamTron)
   }
 
   return result
