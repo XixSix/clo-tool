@@ -64,7 +64,7 @@ export const calculateCellScores = (
         dotDanhGiaId: dot.id,
         nhom: dot.nhom,
         diem: 0,
-        clo: dot.cloList.map((m) => ({ cloId: m.cloId, diem: 0 }))
+        clo: dot.cloList.map((m) => ({ cloId: m.cloId, diem: 0, tyLePhanBo: m.tyLePhanBo }))
       })
       continue
     }
@@ -96,7 +96,8 @@ export const calculateCellScores = (
           message: `Đợt "${dot.tenDotDanhGia}" chưa khai báo mã đề nào.`,
           dotDanhGiaId: dot.id
         })
-        for (const mapping of dot.cloList) cells.push({ cloId: mapping.cloId, diem: 0 })
+        for (const mapping of dot.cloList)
+          cells.push({ cloId: mapping.cloId, diem: 0, tyLePhanBo: mapping.tyLePhanBo })
       }
 
       // Không có mã đề nào trùng với đề đã khai báo
@@ -113,7 +114,8 @@ export const calculateCellScores = (
               : `Mã đề "${entry.deId}" của đợt "${dot.tenDotDanhGia}" không có trong cấu hình (tính 0).`,
           dotDanhGiaId: dot.id
         })
-        for (const mapping of dot.cloList) cells.push({ cloId: mapping.cloId, diem: 0 })
+        for (const mapping of dot.cloList)
+          cells.push({ cloId: mapping.cloId, diem: 0, tyLePhanBo: mapping.tyLePhanBo })
       }
 
       // Có đề
@@ -122,7 +124,7 @@ export const calculateCellScores = (
           const questions = variant.cauHoi.filter((q) => q.cloId === mapping.cloId) // Lấy câu hỏi tương ứng với các CLO trong CLO list
           // Không có câu hỏi
           if (questions.length === 0) {
-            cells.push({ cloId: mapping.cloId, diem: 0 })
+            cells.push({ cloId: mapping.cloId, diem: 0, tyLePhanBo: mapping.tyLePhanBo })
             continue
           }
           const { rawScore, hasVT, hasMissing } = cellScoreFromQuestions(
@@ -154,7 +156,8 @@ export const calculateCellScores = (
           cells.push({
             cloId: mapping.cloId,
             diem: roundStep(rawScore, course.quyTac.cheDoLamTron),
-            diemTho: rawScore
+            diemTho: rawScore,
+            tyLePhanBo: mapping.tyLePhanBo
           })
         }
       }
@@ -177,7 +180,7 @@ export const calculateCellScores = (
             dotDanhGiaId: dot.id,
             cloId: mapping.cloId
           })
-          cells.push({ cloId: mapping.cloId, diem: 0 })
+          cells.push({ cloId: mapping.cloId, diem: 0, tyLePhanBo: mapping.tyLePhanBo })
         } else if (hasMissing) {
           hasMissingData = true
           issues.push({
@@ -188,12 +191,13 @@ export const calculateCellScores = (
             dotDanhGiaId: dot.id,
             cloId: mapping.cloId
           })
-          cells.push({ cloId: mapping.cloId, diem: 0 })
+          cells.push({ cloId: mapping.cloId, diem: 0, tyLePhanBo: mapping.tyLePhanBo })
         } else {
           cells.push({
             cloId: mapping.cloId,
             diem: roundStep(rawScore, course.quyTac.cheDoLamTron),
-            diemTho: rawScore
+            diemTho: rawScore,
+            tyLePhanBo: mapping.tyLePhanBo
           })
         }
       }
@@ -223,14 +227,15 @@ export const calculateCellScores = (
         cells.push({
           cloId: mapping.cloId,
           diem: roundStep(rawScore, course.quyTac.cheDoLamTron),
-          diemTho: rawScore
+          diemTho: rawScore,
+          tyLePhanBo: mapping.tyLePhanBo
         })
       }
     }
 
     // Tính cả đợt
     const { rawScore } = weightedMeanOf(
-      cells.map((cell, idx) => ({ value: cell.diem, weight: dot.cloList[idx]?.tyLePhanBo }))
+      cells.map((cell) => ({ value: cell.diem, weight: cell.tyLePhanBo }))
     )
     const componentScore = roundStep(rawScore, course.quyTac.cheDoLamTron)
 

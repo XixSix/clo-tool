@@ -12,8 +12,7 @@ import {
   roundStep,
   calculateEvaluation,
   calculateGroupScores,
-  calculatePhaseCloScores,
-  numberToWordsVi
+  phaseCloScoreFromAssessments
 } from '@core/index'
 import {
   GOLDEN_HUNG,
@@ -35,8 +34,8 @@ describe('BỘ TEST CHUẨN GOLDEN TESTS (QĐ 450/QĐ-ĐHTĐ)', () => {
       [HUNG_SCORE_RECORD]
     )
     const hung = evalResult.sinhVien[0]
-    const processClos = calculatePhaseCloScores(HUNG_COURSE, hung.dotDanhGia, 'process')
-    const finalClos = calculatePhaseCloScores(HUNG_COURSE, hung.dotDanhGia, 'final')
+    const processClos = phaseCloScoreFromAssessments(HUNG_COURSE, hung.dotDanhGia, 'process')
+    const finalClos = phaseCloScoreFromAssessments(HUNG_COURSE, hung.dotDanhGia, 'final')
     const groupScores = calculateGroupScores(HUNG_COURSE, hung.dotDanhGia)
     const cloScore = (maClo: string): number | undefined =>
       hung.clo.find((c) => c.cloId === maClo)?.diem
@@ -78,8 +77,8 @@ describe('BỘ TEST CHUẨN GOLDEN TESTS (QĐ 450/QĐ-ĐHTĐ)', () => {
       expect(cloScore('CLO3.1')).toBe(GOLDEN_HUNG.courseClos['CLO3.1'])
 
       // TBC CLO = 6.6
-      expect(hung.tbcClo).toBe(GOLDEN_HUNG.expectedTbcClo)
-      expect(numberToWordsVi(hung.tbcClo, 1, true)).toBe('Sáu phẩy sáu')
+      expect(hung.tbcClo.tbcClo).toBe(GOLDEN_HUNG.expectedTbcClo)
+      expect(hung.tbcClo.tbcCloInWords).toBe('Sáu phẩy sáu')
     })
 
     it('T8: Điểm học phần theo QD450 = 6.7 (tr.32-33)', () => {

@@ -17,6 +17,8 @@ export interface AssessmentCLOScore {
   cloId: string
   diem: number
   diemTho?: number
+  /** Tỷ lệ phân bổ CLO trong đợt (%), chép từ cấu hình để tính điểm đợt không phụ thuộc thứ tự ô. */
+  tyLePhanBo: number
 }
 
 /** Kết quả của một đợt đánh giá: CC, GK hoặc CK. */
@@ -31,6 +33,12 @@ export interface AssessmentResult {
 export interface CLOResult {
   cloId: string
   diem: number
+}
+
+/** Điểm TBC CLO của học phần, kèm cách đọc thành chữ. */
+export interface TbcCloResult {
+  tbcClo: number
+  tbcCloInWords: string
 }
 
 /** Kết quả một PI. */
@@ -68,7 +76,7 @@ export interface StudentCourseResult {
   /** Cây kết quả PLO → PLO thành phần → PI. */
   plo: PLOResult[]
 
-  tbcClo: number
+  tbcClo: TbcCloResult
   diemQuaTrinh?: number
   diemHocPhan: number
   diemHocPhanQd450?: number

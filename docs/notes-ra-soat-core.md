@@ -78,11 +78,11 @@ Phạm vi đợt này: `src/core` (calculator, rules, validator, io, exporter).
 
 Ba nhóm code bị copy nhiều nơi, đã dồn về một mối:
 
-| Nhóm                   | Trước                                                                                          | Sau                                                                           | File đích                                                |
-| ---------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Làm tròn theo học phần | `round()` định nghĩa 2 lần + `roundStep(..., mode, 1)` viết tay 6 chỗ                          | `roundScore(value, course, decimals?)`                                        | `src/core/rules/rounding.ts`                             |
-| Trung bình có trọng số | 1 hàm + 2 vòng lặp inline                                                                      | `weightedMeanOf(samples, course)` → `{ value, totalWeight }`                  | `src/core/calculator/weightedMean.ts` (mới)              |
-| Điểm danh              | 2 bản logic lệch nhau (`attendanceCalculator` + `attendanceScore` trong `cellScoreCalculator`) | `attendanceFactor(marks, rules)` → `{ rawScore, soBuoi, soVang*, symbolsLa }` | `src/core/calculator/attendance/attendanceCalculator.ts` |
+| Nhóm                   | Trước                                                                                              | Sau                                                                                   | File đích                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Làm tròn theo học phần | `round()` định nghĩa 2 lần + `roundStep(..., mode, 1)` viết tay 6 chỗ                              | `roundScore(value, course, decimals?)`                                                | `src/core/rules/rounding.ts`                                 |
+| Trung bình có trọng số | 1 hàm + 2 vòng lặp inline                                                                          | `weightedMeanOf(samples, course)` → `{ value, totalWeight }`                          | `src/core/calculator/weightedMean.ts` (mới)                  |
+| Điểm danh              | 2 bản logic lệch nhau (`attendanceScoreFromMarks` + `attendanceScore` trong `cellScoreCalculator`) | `attendanceScoreFromMarks(marks, rules)` → `{ rawScore, soBuoi, soVang*, symbolsLa }` | `src/core/calculator/attendance/attendanceScoreFromMarks.ts` |
 
 > **Chỉnh thiết kế (2026-11-28, chưa áp code)**: sẽ **bỏ `roundScore`** (nó tự đọc `course.quyTac`
 > bên trong) và **chuyển `weightedMeanOf` sang `rules/weighted.ts`**, calculator nhận `mode` tường minh.
@@ -93,7 +93,7 @@ Ba nhóm code bị copy nhiều nơi, đã dồn về một mối:
 
 ### B1. Điểm danh tính bằng float, không qua Decimal — ĐÃ SỬA (2026-11-28)
 
-- **Vị trí**: `attendanceFactor` (`src/core/calculator/attendance/attendanceCalculator.ts`) — dùng `Decimal`.
+- **Vị trí**: `attendanceScoreFromMarks` (`src/core/calculator/attendance/attendanceScoreFromMarks.ts`) — dùng `Decimal`.
 - **Trước đây**: `cellScoreCalculator.ts:140` (`(heSoSum / soBuoi) * 10`) và `attendanceCalculator.ts:71` tính float.
 - **Hậu quả cũ**: giá trị đúng `7.65` thành `7.649999…` → làm tròn ra **7.6 thay vì 7.7** (ROUND_HALF_UP).
 - **Còn lại**: `computeAttendanceScores` (dùng cho báo cáo) vẫn làm tròn `roundHalfUp` cố định 1 chữ số,
@@ -102,7 +102,7 @@ Ba nhóm code bị copy nhiều nơi, đã dồn về một mối:
 ### B2. Hai bản quy đổi điểm danh lệch nhau — ĐÃ SỬA (2026-11-28)
 
 - **Trước đây**: `attendanceCalculator.ts:59` xét mã `VCP` cho thống kê vắng-có-phép, `cellScoreCalculator` chỉ có `V-CP`.
-- **Sau**: cả hai dùng chung `attendanceFactor`; `VCP` (không có trong bảng quy đổi) → mã lạ, hệ số 0 ở **cả hai**
+- **Sau**: cả hai dùng chung `attendanceScoreFromMarks`; `VCP` (không có trong bảng quy đổi) → mã lạ, hệ số 0 ở **cả hai**
   (giống hành vi tính điểm cũ), nhưng thống kê vắng-có-phép thống nhất.
 
 ### B3. Chế độ `final_only` không làm tròn điểm cuối
@@ -147,7 +147,7 @@ Ba nhóm code bị copy nhiều nơi, đã dồn về một mối:
 ### B9. `AttendanceRule.heSo` không validate — công thức CC chỉ đúng khi `0 ≤ heSo ≤ 1`
 
 - **Vị trí**: `src/core/types/rule.ts:2-6` (`heSo: number`, không ràng buộc);
-  `src/core/calculator/attendance/attendanceCalculator.ts:49-73` (`rawScore = ΣheSo / soBuoi × 10`).
+  `src/core/calculator/attendance/attendanceScoreFromMarks.ts:49-73` (`rawScore = ΣheSo / soBuoi × 10`).
 - **Hiện tại**: công thức ngầm coi mỗi buổi đóng góp tối đa 1.0 ("tỷ lệ đạt"), không có chỗ nào
   kiểm tra miền giá trị. Ví dụ `X → heSo = 2`: 1 buổi có mặt → CC = 20; 4 buổi toàn X → CC = 20;
   trộn `X:2` với `OL:1` làm 1 buổi X nặng gấp đôi OL dù nghiệp vụ không nói vậy.
@@ -261,9 +261,9 @@ Ba nhóm code bị copy nhiều nơi, đã dồn về một mối:
 | A3  | Chưa sửa                                                                                |       |
 | A4  | Bỏ qua — chốt chỉ nhận cột Họ/Tên riêng; đã chặn khớp nhầm với cột gộp                  |       |
 | A5  | Bỏ qua — chốt giữ TT/Ngày sinh/Ghi chú bắt buộc                                         |       |
-| B0  | Đã sửa 2026-11-28 (gộp round / weightedMean / attendanceFactor)                         |       |
-| B1  | Đã sửa 2026-11-28 (`attendanceFactor` dùng Decimal)                                     |       |
-| B2  | Đã sửa 2026-11-28 (gộp `attendanceFactor`)                                              |       |
+| B0  | Đã sửa 2026-11-28 (gộp round / weightedMean / attendanceScoreFromMarks)                 |       |
+| B1  | Đã sửa 2026-11-28 (`attendanceScoreFromMarks` dùng Decimal)                             |       |
+| B2  | Đã sửa 2026-11-28 (gộp `attendanceScoreFromMarks`)                                      |       |
 | B3  | Chưa sửa                                                                                |       |
 | B4  | Cần chốt công thức                                                                      |       |
 | B5  | Chưa sửa                                                                                |       |

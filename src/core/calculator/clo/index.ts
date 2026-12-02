@@ -1,1 +1,2 @@
-export * from './cloScoreCalculator'
+export * from './calculateTbcClo'
+export * from './cloScoreFromAssessments'

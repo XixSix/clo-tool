@@ -178,7 +178,7 @@ calculateEvaluation(course, students, records, options)
 | `calculateClassSummary(course, students, mode)`                            | …, `RoundingMode`                                                                      | `ClassEvaluationSummary`       |
 | `evaluateStudent(student, record, course, options)`                        | …, `CellCalculationOptions`                                                            | `StudentCourseResult`          |
 | `calculateEvaluation(course, students, records, options)`                  | …, `Partial<CellCalculationOptions>`                                                   | `EvaluationReport`             |
-| `attendanceFactor(marks, rules)`                                           | `StudentAttendanceMark[]`, `AttendanceRule[]`                                          | `AttendanceFactorResult`       |
+| `attendanceScoreFromMarks(marks, rules)`                                   | `StudentAttendanceMark[]`, `AttendanceRule[]`                                          | `AttendanceScoreResult`        |
 | `computeAttendanceScores(records, rules)`                                  | `AttendanceInput[]`, rules                                                             | `AttendanceComputeResult`      |
 
 ---

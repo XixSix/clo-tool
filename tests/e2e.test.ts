@@ -8,8 +8,8 @@ import {
   buildStudentRecords,
   calculateEvaluation,
   calculateGroupScores,
-  calculatePhaseCloScores,
   parseGradeSheet,
+  phaseCloScoreFromAssessments,
   roundHalfUp,
   validateCourse,
   validateGradeSheet,
@@ -110,13 +110,13 @@ describe('Pipeline end-to-end: Course + Điểm thô → Kết quả', () => {
         .reduce((sum, v) => sum + v, 0) / 5,
       1
     )
-    expect(st.tbcClo).toBe(expected)
+    expect(st.tbcClo.tbcClo).toBe(expected)
   })
 
   it('SV vắng thi bị 0 điểm cuối kỳ và đánh dấu vangThiCuoiKy', () => {
     const st = result.sinhVien[4]
     expect(st.vangThiCuoiKy).toBe(true)
-    expect(calculatePhaseCloScores(course, st.dotDanhGia, 'final').CLO2).toBe(0)
+    expect(phaseCloScoreFromAssessments(course, st.dotDanhGia, 'final').CLO2).toBe(0)
     // CLO2 = (6% * GKT + 4% * GTX + 10% * 0) / 20%
     const expected = roundHalfUp(
       (6 * cellScore(st, 'GKT', 'CLO2') + 4 * cellScore(st, 'GTX', 'CLO2')) / 20,
@@ -174,8 +174,8 @@ describe('Xuất Excel', () => {
     await reloaded.xlsx.load(buffer as unknown as Buffer)
 
     const st0 = result.sinhVien[0]
-    const processClos = calculatePhaseCloScores(course, st0.dotDanhGia, 'process')
-    const finalClos = calculatePhaseCloScores(course, st0.dotDanhGia, 'final')
+    const processClos = phaseCloScoreFromAssessments(course, st0.dotDanhGia, 'process')
+    const finalClos = phaseCloScoreFromAssessments(course, st0.dotDanhGia, 'final')
 
     const processSheet = reloaded.getWorksheet('BANG_DIEM_QUA_TRINH')!
     expect(processSheet.getCell(14, 2).text).toBe('0123456789')

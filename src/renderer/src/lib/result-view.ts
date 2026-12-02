@@ -6,9 +6,8 @@
  * lại engine trong `src/core`.
  */
 
-import { calculatePhaseCloScores } from '@core/calculator/clo'
+import { phaseCloScoreFromAssessments } from '@core/calculator/clo'
 import { calculateGroupScores } from '@core/calculator/group'
-import { numberToWordsVi } from '@core/utils/numberToWordsVi'
 import type {
   AssessmentGroup,
   ClassEvaluationSummary,
@@ -226,8 +225,8 @@ export function toStudentView(
     }
   }
 
-  const processClos = calculatePhaseCloScores(course, result.dotDanhGia, 'process')
-  const finalClos = calculatePhaseCloScores(course, result.dotDanhGia, 'final')
+  const processClos = phaseCloScoreFromAssessments(course, result.dotDanhGia, 'process')
+  const finalClos = phaseCloScoreFromAssessments(course, result.dotDanhGia, 'final')
   const cloScores = Object.fromEntries(result.clo.map((clo) => [cloCode(clo.cloId), clo.diem]))
   const ploScores = Object.fromEntries(
     result.plo.map((plo) => [ploCodeById.get(plo.ploId) ?? plo.ploId, plo.diem])
@@ -245,8 +244,8 @@ export function toStudentView(
     cloScores,
     groupScores,
 
-    tbcClo: result.tbcClo,
-    tbcCloInWords: numberToWordsVi(result.tbcClo, 1, true),
+    tbcClo: result.tbcClo.tbcClo,
+    tbcCloInWords: result.tbcClo.tbcCloInWords,
     tbQuaTrinh: result.diemQuaTrinh,
 
     courseScore: result.diemHocPhan,

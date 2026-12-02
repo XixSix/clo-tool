@@ -3,7 +3,8 @@
  */
 
 import { calculateCellScores } from '../cell/cellScoreCalculator'
-import { calculateCloResults, calculateTbcClo } from '../clo/cloScoreCalculator'
+import { cloScoreFromAssessments } from '../clo/cloScoreFromAssessments'
+import { calculateTbcClo } from '../clo/calculateTbcClo'
 import { calculateGroupScores } from '../group/groupScoreCalculator'
 import { calculateCourseScores } from '../courseScore/courseScoreCalculator'
 import { calculatePloResults } from '../plo'
@@ -41,8 +42,8 @@ export function evaluateStudent(
     attendanceRules
   )
 
-  const cloResults = calculateCloResults(course, dotResults)
-  const { tbcClo } = calculateTbcClo(course, cloResults)
+  const cloResults = cloScoreFromAssessments(course, dotResults)
+  const tbcClo = calculateTbcClo(course, cloResults)
   const { groupScores, tbQuaTrinh } = calculateGroupScores(course, dotResults)
   const courseScores = calculateCourseScores(course, dotResults, groupScores, cloResults)
   const plo = calculatePloResults(course, cloResults)

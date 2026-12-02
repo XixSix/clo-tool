@@ -12,7 +12,7 @@
 
 import ExcelJS from 'exceljs'
 import { numberToWordsVi } from '../utils/numberToWordsVi'
-import { calculateGroupScores, calculatePhaseCloScores } from '../calculator'
+import { calculateGroupScores, phaseCloScoreFromAssessments } from '../calculator'
 import { roundHalfUp } from '../rules'
 import { allCloMappings, cloIdsByGroup } from '../utils/courseModel'
 import type {
@@ -88,7 +88,7 @@ function tbcOfPhase(
   phase: Phase,
   cloIds: Set<string>
 ): { value?: number; words?: string } {
-  const scores = calculatePhaseCloScores(course, result.dotDanhGia, phase)
+  const scores = phaseCloScoreFromAssessments(course, result.dotDanhGia, phase)
   let sum = 0
   let count = 0
   for (const cloId of cloIds) {
@@ -203,7 +203,7 @@ function buildCloGradeSheet(
   let rowNumber = headerBottom + 1
   for (const { student, result } of rows) {
     const row = ws.getRow(rowNumber)
-    const phaseScores = calculatePhaseCloScores(course, result.dotDanhGia, phase)
+    const phaseScores = phaseCloScoreFromAssessments(course, result.dotDanhGia, phase)
 
     row.getCell(1).value = student.tt
     row.getCell(2).value = student.maSv
@@ -491,7 +491,8 @@ function buildSummarySheet(wb: ExcelJS.Workbook, course: Course, report: Evaluat
     `SV vắng thi: ${summary.soSinhVienVangThi}`,
     `SV thiếu dữ liệu: ${summary.soSinhVienThieuDuLieu}`,
     `TBC CLO toàn lớp: ${roundHalfUp(
-      report.sinhVien.reduce((sum, s) => sum + s.tbcClo, 0) / Math.max(1, report.sinhVien.length),
+      report.sinhVien.reduce((sum, s) => sum + s.tbcClo.tbcClo, 0) /
+        Math.max(1, report.sinhVien.length),
       1
     )}`,
     ...summary.canhBao.map((issue) => issue.message)
