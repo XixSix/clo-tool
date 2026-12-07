@@ -6,6 +6,17 @@ Mọi thay đổi đáng chú ý của phần mềm được ghi ở đây. Đ�
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-07
+
+### Thay đổi
+
+- Môn học: cảnh báo ở tab Thông tin & CLO chỉ nằm trong bảng tổng hợp có thể mở chi tiết,
+  không còn lặp inline trong danh sách CLO và các trường thông tin.
+- Kế hoạch & Đề thi: mở/thu gọn từng đợt, giữ thông tin tóm tắt và số lỗi/cảnh báo.
+- Thêm Nhân bản đợt: sao chép CLO, trọng số, mã đề và câu hỏi với mã đầu điểm/cột điểm mới.
+- Bỏ màn nhập Ma trận PLO; giữ ánh xạ cũ khi lưu môn và nhập/xuất JSON.
+- Bản phát hành dựa trên v1.0.8, không bao gồm thay đổi đang phát triển trên develop.
+
 ## [1.0.8] - 2026-11-17
 
 ### Sửa

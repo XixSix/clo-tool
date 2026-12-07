@@ -50,8 +50,7 @@ import type {
   CourseDetailTab,
   CourseInfo,
   EditorClo,
-  EditorConfig,
-  EditorPlo
+  EditorConfig
 } from './course-editor-types'
 import {
   courseToEditor,
@@ -221,7 +220,9 @@ export function CourseConfigEditor({
   const [meta, setMeta] = useState<CourseMetaInput>(initial.meta)
   /** Snapshot của cấu hình chính thức gần nhất; null = chưa biết (đang chờ IPC). */
   const [baseline, setBaseline] = useState<string | null>(initial.snapshot)
-  const [activeTab, setActiveTab] = useState<CourseDetailTab>(defaultTab)
+  const [activeTab, setActiveTab] = useState<CourseDetailTab>(
+    defaultTab === 'plo' ? 'info-clo' : defaultTab
+  )
   const [saving, setSaving] = useState(false)
   const [savedAt, setSavedAt] = useState<Date | null>(null)
   const [draftWrittenAt, setDraftWrittenAt] = useState<Date | null>(initial.draftWrittenAt)
@@ -285,11 +286,8 @@ export function CourseConfigEditor({
     clo: cloIssuesByCode,
     dot: dotIssues,
     question: questionIssues,
-    ploCode: ploIssuesByCode,
-    piCode: piIssuesByCode,
     cloGlobal,
     planGlobal,
-    ploGlobal,
     tabStats,
     tabOfIssue,
     errorCount,
@@ -335,7 +333,8 @@ export function CourseConfigEditor({
     }
   }, [session.id])
 
-  const fieldIssues = (id: string): ValidationIssue[] => courseField[id] ?? []
+  const fieldIssues = (id: string): ValidationIssue[] =>
+    (courseField[id] ?? []).filter((issue) => issue.level === 'error')
   const fieldHasError = (id: string): boolean =>
     fieldIssues(id).some((issue) => issue.level === 'error')
 
@@ -559,7 +558,10 @@ export function CourseConfigEditor({
           </Button>
         </CardHeader>
         <CardContent>
-          {cloGlobal.length > 0 ? <IssueLines issues={cloGlobal} className="mb-3" /> : null}
+          <IssueLines
+            issues={cloGlobal.filter((issue) => issue.level === 'error')}
+            className="mb-3"
+          />
           {config.cloList.length === 0 ? (
             <p className="text-muted-foreground py-4 text-center text-sm">
               Chưa có CLO. Bấm "Thêm CLO" để bắt đầu.
@@ -582,9 +584,9 @@ export function CourseConfigEditor({
                 <TableBody>
                   {config.cloList.map((clo, index) => {
                     const code = clo.maClo.trim()
-                    const rowIssues = code
-                      ? (cloIssuesByCode[code] ?? [])
-                      : (cloIssuesByCode['__empty__'] ?? [])
+                    const rowIssues = (
+                      code ? (cloIssuesByCode[code] ?? []) : (cloIssuesByCode['__empty__'] ?? [])
+                    ).filter((issue) => issue.level === 'error')
                     const rowHasError = rowIssues.some((issue) => issue.level === 'error')
                     const columnCount = config.courseInfo.loaiHp === 'thuc_hanh' ? 6 : 5
                     return (
@@ -729,161 +731,6 @@ export function CourseConfigEditor({
     </TabsContent>
   )
 
-  // ===================== TAB 3: MA TRẬN PLO =====================
-  const renderTab3 = (): React.ReactElement => (
-    <TabsContent value="plo" className="space-y-6">
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-sm">Ma trận PLO</CardTitle>
-            <CardDescription>
-              Ánh xạ CLO ↔ PLO ↔ PI. Mỗi CLO có thể map tới nhiều PLO/PI
-            </CardDescription>
-          </div>
-          <Button
-            size="sm"
-            onClick={() =>
-              setConfig((c) => ({
-                ...c,
-                maTranPlo: [...c.maTranPlo, { _id: generateId(), plo: '', pi: '', clo: '' }]
-              }))
-            }
-          >
-            <Plus className="mr-1 size-4" /> Thêm dòng
-          </Button>
-        </CardHeader>
-        <CardContent>
-          {ploGlobal.length > 0 ? <IssueLines issues={ploGlobal} className="mb-3" /> : null}
-          {config.maTranPlo.length === 0 ? (
-            <p className="text-muted-foreground py-4 text-center text-sm">Chưa có ánh xạ PLO.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-10">STT</TableHead>
-                    <TableHead className="w-32">PLO</TableHead>
-                    <TableHead className="w-32">PI</TableHead>
-                    <TableHead className="w-32">CLO</TableHead>
-                    <TableHead className="w-10"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {config.maTranPlo.map((mapping, index) => {
-                    const patchPlo = (patch: Partial<EditorPlo>): void =>
-                      setConfig((c) => ({
-                        ...c,
-                        maTranPlo: c.maTranPlo.map((x) =>
-                          x._id === mapping._id ? { ...x, ...patch } : x
-                        )
-                      }))
-                    const rowIssues = [
-                      ...(ploIssuesByCode[mapping.plo.trim()] ?? []),
-                      ...(piIssuesByCode[mapping.pi.trim()] ?? [])
-                    ]
-                    const hasRowError = rowIssues.some((i) => i.level === 'error')
-                    return (
-                      <React.Fragment key={mapping._id}>
-                        <TableRow>
-                          <TableCell className="text-muted-foreground text-center">
-                            {index + 1}
-                          </TableCell>
-                          <TableCell>
-                            <Input
-                              value={mapping.plo}
-                              onChange={(e) => patchPlo({ plo: e.target.value.toUpperCase() })}
-                              className="font-mono text-sm"
-                              placeholder="VD: PLO1"
-                              aria-invalid={hasRowError || undefined}
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <Input
-                              value={mapping.pi}
-                              onChange={(e) => patchPlo({ pi: e.target.value.toUpperCase() })}
-                              className="font-mono text-sm"
-                              placeholder="VD: PI1.1"
-                              aria-invalid={hasRowError || undefined}
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <Select
-                              value={mapping.clo || undefined}
-                              onValueChange={(v) => patchPlo({ clo: v })}
-                              disabled={cloCodes.length === 0}
-                            >
-                              <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Chọn CLO" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {cloCodes.map((code) => (
-                                  <SelectItem key={code} value={code}>
-                                    {code}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() =>
-                                setConfig((c) => ({
-                                  ...c,
-                                  maTranPlo: c.maTranPlo.filter((x) => x._id !== mapping._id)
-                                }))
-                              }
-                            >
-                              <Trash2 className="text-destructive size-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                        {rowIssues.length > 0 && (
-                          <TableRow>
-                            <TableCell colSpan={5} className="pt-0">
-                              <IssueLines issues={rowIssues} />
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </React.Fragment>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {config.maTranPlo.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Tóm tắt</CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
-            <div className="bg-muted rounded-lg p-3">
-              <p className="text-muted-foreground">Số PLO duy nhất</p>
-              <p className="text-xl font-bold">
-                {new Set(config.maTranPlo.map((m) => m.plo)).size}
-              </p>
-            </div>
-            <div className="bg-muted rounded-lg p-3">
-              <p className="text-muted-foreground">Số PI duy nhất</p>
-              <p className="text-xl font-bold">{new Set(config.maTranPlo.map((m) => m.pi)).size}</p>
-            </div>
-            <div className="bg-muted rounded-lg p-3">
-              <p className="text-muted-foreground">Số CLO được map</p>
-              <p className="text-xl font-bold">
-                {new Set(config.maTranPlo.map((m) => m.clo)).size} / {config.cloList.length}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-    </TabsContent>
-  )
-
   // ===================== RENDER =====================
   return (
     <div className="flex h-full flex-col gap-4">
@@ -892,7 +739,7 @@ export function CourseConfigEditor({
         onValueChange={(v) => setActiveTab(v as CourseDetailTab)}
         className="flex flex-1 flex-col"
       >
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="info-clo" className="gap-1.5">
             1. Thông tin &amp; CLO
             <TabIssueBadge
@@ -907,10 +754,6 @@ export function CourseConfigEditor({
               warnings={tabStats['plan-exam'].warnings}
             />
           </TabsTrigger>
-          <TabsTrigger value="plo" className="gap-1.5">
-            3. Ma trận PLO
-            <TabIssueBadge errors={tabStats.plo.errors} warnings={tabStats.plo.warnings} />
-          </TabsTrigger>
         </TabsList>
 
         <ValidationSummary
@@ -919,12 +762,11 @@ export function CourseConfigEditor({
           warningCount={warningCount}
           hasErrors={hasErrors}
           tabOfIssue={tabOfIssue}
-          onJump={setActiveTab}
+          onJump={(tab) => setActiveTab(tab === 'plo' ? 'info-clo' : tab)}
         />
 
         {renderTab1()}
         {renderTab2()}
-        {renderTab3()}
       </Tabs>
 
       <div className="bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 shadow-lg backdrop-blur">
