@@ -33,10 +33,20 @@ import {
   CardContent
 } from '@renderer/components/ui/card'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@renderer/components/ui/tabs'
-import { AlertCircle, CheckCircle, Plus, Sparkles, Trash2 } from 'lucide-react'
+import {
+  AlertCircle,
+  CheckCircle,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Plus,
+  Sparkles,
+  Trash2
+} from 'lucide-react'
 import { cn } from 'cn'
 import type { ValidationIssue } from '@core/types/validation'
 import { allocateIntegers } from '@renderer/lib/weight-allocation'
+import { duplicateAssessment } from '@renderer/lib/duplicate-assessment'
 import type { EditorConfig, EditorPlan, EditorQuestion } from './course-editor-types'
 import { ASSESSMENT_GROUPS, QUESTION_TYPES } from './course-editor-types'
 import { IssueLines } from './validation-summary'
@@ -128,6 +138,7 @@ export function PlanWizard({
 }: PlanWizardProps): React.ReactElement {
   const dots = groupDots(config)
   const [cloPickerNonce, setCloPickerNonce] = useState(0)
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   // Giữ mã đề chưa có câu hỏi nào; nếu chỉ suy ra từ cauHoi thì tab mới biến mất ngay.
   const [extraExamCodes, setExtraExamCodes] = useState<Record<string, string[]>>({})
 
@@ -163,6 +174,18 @@ export function PlanWizard({
       keHoachDanhGia: c.keHoachDanhGia.filter((p) => p.maDauDiem !== dot.maDauDiem),
       cauHoi: c.cauHoi.filter((q) => q.maDauDiem !== dot.maDauDiem)
     }))
+  }
+
+  /** Nhân bản độc lập; mã cột điểm phải duy nhất trên toàn bộ môn học. */
+  const duplicateDot = (dot: Dot): void => {
+    const duplicate = duplicateAssessment(config, dot.maDauDiem)
+    const { code } = duplicate
+    setConfig(duplicate.config)
+    setExtraExamCodes((current) => ({
+      ...current,
+      [code]: [...(current[dot.maDauDiem] ?? [])]
+    }))
+    setCollapsed((current) => ({ ...current, [code]: false }))
   }
 
   /** Sửa thông tin chung của đợt áp lên mọi dòng kế hoạch của đợt. */
@@ -301,7 +324,9 @@ export function PlanWizard({
         !nextPlan.some((p) => p.maDauDiem === dot.maDauDiem && p.clo === defaultClo)
       ) {
         nextPlan = [
-          ...nextPlan.filter((p) => !(p.maDauDiem === dot.maDauDiem && p.clo === '__PLACEHOLDER__')),
+          ...nextPlan.filter(
+            (p) => !(p.maDauDiem === dot.maDauDiem && p.clo === '__PLACEHOLDER__')
+          ),
           {
             _id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
             nhom: dot.nhom,
@@ -425,72 +450,108 @@ export function PlanWizard({
                 <Card key={dot.maDauDiem} className="border-primary/20">
                   <CardHeader className="pb-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Select
-                          value={dot.nhom}
-                          onValueChange={(v) => patchDot(dot, { nhom: v as 'CC' | 'GK' | 'CK' })}
-                        >
-                          <SelectTrigger className="w-[140px]">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {ASSESSMENT_GROUPS.map((g) => (
-                              <SelectItem key={g.value} value={g.value}>
-                                {g.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <Input
-                          placeholder="Tên đợt (VD: Kiểm tra giữa kỳ, Chuyên cần...)"
-                          value={dot.thanhPhan}
-                          onChange={(e) => patchDot(dot, { thanhPhan: e.target.value })}
-                          className="w-56 text-sm"
-                        />
-                        <Input
-                          placeholder="Hình thức (VD: Thi viết, Trắc nghiệm...)"
-                          value={dot.hinhThuc}
-                          onChange={(e) => patchDot(dot, { hinhThuc: e.target.value })}
-                          className="w-48 text-sm"
-                        />
-                        <Select
-                          value={dot.cachNhapDiem}
-                          onValueChange={(v) =>
-                            patchDot(dot, {
-                              cachNhapDiem: v as
-                                | 'QUESTION_SCORE'
-                                | 'DIRECT_CLO_SCORE'
-                                | 'ATTENDANCE'
-                            })
-                          }
-                        >
-                          <SelectTrigger className="w-48 text-xs">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="QUESTION_SCORE">Theo câu hỏi đề thi</SelectItem>
-                            <SelectItem value="DIRECT_CLO_SCORE">
-                              Điểm trực tiếp (thang 10)
-                            </SelectItem>
-                            {dot.nhom === 'CC' && (
-                              <SelectItem value="ATTENDANCE">Điểm danh theo buổi</SelectItem>
-                            )}
-                          </SelectContent>
-                        </Select>
-                        {/* Mã đầu điểm do app sinh — chỉ đọc để đối chiếu file điểm thô */}
-                        <span
-                          title="Mã đầu điểm được sinh tự động"
-                          className="bg-muted rounded px-2 py-1 font-mono text-xs"
-                        >
-                          {dot.maDauDiem}
-                        </span>
-                      </div>
-                      <Button variant="ghost" size="icon" onClick={() => deleteDot(dot)}>
-                        <Trash2 className="text-destructive size-4" />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        aria-expanded={!collapsed[dot.maDauDiem]}
+                        aria-controls={`dot-${dot.maDauDiem}`}
+                        onClick={() =>
+                          setCollapsed((c) => ({
+                            ...c,
+                            [dot.maDauDiem]: !c[dot.maDauDiem]
+                          }))
+                        }
+                      >
+                        {collapsed[dot.maDauDiem] ? (
+                          <ChevronDown data-icon="inline-start" />
+                        ) : (
+                          <ChevronUp data-icon="inline-start" />
+                        )}
+                        {dot.thanhPhan || dot.maDauDiem} · {dot.maDauDiem} · {dotWeight}%
+                        {dotIssueList.length > 0
+                          ? ` · ${dotIssueList.filter((i) => i.level === 'error').length} lỗi, ${dotIssueList.filter((i) => i.level === 'warning').length} cảnh báo`
+                          : ''}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => duplicateDot(dot)}
+                      >
+                        <Copy data-icon="inline-start" /> Nhân bản đợt
                       </Button>
                     </div>
+                    <div hidden={collapsed[dot.maDauDiem]}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Select
+                            value={dot.nhom}
+                            onValueChange={(v) => patchDot(dot, { nhom: v as 'CC' | 'GK' | 'CK' })}
+                          >
+                            <SelectTrigger className="w-[140px]">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {ASSESSMENT_GROUPS.map((g) => (
+                                <SelectItem key={g.value} value={g.value}>
+                                  {g.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Input
+                            placeholder="Tên đợt (VD: Kiểm tra giữa kỳ, Chuyên cần...)"
+                            value={dot.thanhPhan}
+                            onChange={(e) => patchDot(dot, { thanhPhan: e.target.value })}
+                            className="w-56 text-sm"
+                          />
+                          <Input
+                            placeholder="Hình thức (VD: Thi viết, Trắc nghiệm...)"
+                            value={dot.hinhThuc}
+                            onChange={(e) => patchDot(dot, { hinhThuc: e.target.value })}
+                            className="w-48 text-sm"
+                          />
+                          <Select
+                            value={dot.cachNhapDiem}
+                            onValueChange={(v) =>
+                              patchDot(dot, {
+                                cachNhapDiem: v as
+                                  'QUESTION_SCORE' | 'DIRECT_CLO_SCORE' | 'ATTENDANCE'
+                              })
+                            }
+                          >
+                            <SelectTrigger className="w-48 text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="QUESTION_SCORE">Theo câu hỏi đề thi</SelectItem>
+                              <SelectItem value="DIRECT_CLO_SCORE">
+                                Điểm trực tiếp (thang 10)
+                              </SelectItem>
+                              {dot.nhom === 'CC' && (
+                                <SelectItem value="ATTENDANCE">Điểm danh theo buổi</SelectItem>
+                              )}
+                            </SelectContent>
+                          </Select>
+                          {/* Mã đầu điểm do app sinh — chỉ đọc để đối chiếu file điểm thô */}
+                          <span
+                            title="Mã đầu điểm được sinh tự động"
+                            className="bg-muted rounded px-2 py-1 font-mono text-xs"
+                          >
+                            {dot.maDauDiem}
+                          </span>
+                        </div>
+                        <Button variant="ghost" size="icon" onClick={() => deleteDot(dot)}>
+                          <Trash2 className="text-destructive size-4" />
+                        </Button>
+                      </div>
+                    </div>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent
+                    id={`dot-${dot.maDauDiem}`}
+                    hidden={collapsed[dot.maDauDiem]}
+                    className="space-y-4"
+                  >
                     {dotIssueList.length > 0 ? <IssueLines issues={dotIssueList} /> : null}
                     {/* CLO được đo + trọng số */}
                     <div className="border-border/50 space-y-2 border-t pt-4">
@@ -628,22 +689,20 @@ export function PlanWizard({
 
                     {/* Câu hỏi / cột điểm của đợt */}
                     {dot.cachNhapDiem === 'DIRECT_CLO_SCORE' ? (
-                      <div className="border-border/50 bg-muted/30 rounded border p-3 text-xs text-muted-foreground">
-                        <span className="font-medium text-foreground">
+                      <div className="border-border/50 bg-muted/30 text-muted-foreground rounded border p-3 text-xs">
+                        <span className="text-foreground font-medium">
                           Điểm trực tiếp (thang 10):
                         </span>{' '}
                         File Excel chỉ cần 1 cột điểm có mã{' '}
-                        <code className="font-mono font-semibold text-foreground">
+                        <code className="text-foreground font-mono font-semibold">
                           {dot.maDauDiem}
                         </code>
                         . Điểm cột này tự động gán cho tất cả CLO đã chọn ở trên (
                         {dot.rows.map((r) => r.clo).join(', ')}).
                       </div>
                     ) : dot.cachNhapDiem === 'ATTENDANCE' ? (
-                      <div className="border-border/50 bg-muted/30 rounded border p-3 text-xs text-muted-foreground">
-                        <span className="font-medium text-foreground">
-                          Điểm danh theo buổi:
-                        </span>{' '}
+                      <div className="border-border/50 bg-muted/30 text-muted-foreground rounded border p-3 text-xs">
+                        <span className="text-foreground font-medium">Điểm danh theo buổi:</span>{' '}
                         Điểm số được tính tự động từ các buổi điểm danh (ký hiệu P, V, M) trong file
                         Excel.
                       </div>
