@@ -41,6 +41,26 @@ function loadMockEditor(): EditorConfig {
 }
 
 describe('locateIssues — dữ liệu mẫu vòng tròn', () => {
+  it('môn không nhập ma trận PI/PLO không phát sinh lỗi hay cảnh báo mới', () => {
+    const editor = normalizeEditorWeights(loadMockEditor())
+    const before = validateCourse(editorConfigToCourse(editor))
+    editor.maTranPlo = []
+    for (const issue of validateCourse(editorConfigToCourse(editor))) {
+      expect(before).toContainEqual(issue)
+    }
+  })
+
+  it('CLO chưa được đo chỉ báo lỗi ở đầu danh sách các đợt đánh giá', () => {
+    const editor = loadMockEditor()
+    editor.cloList.push({ ...editor.cloList[0], _id: nextId('clo'), maClo: 'CLO99' })
+    const issues = validateCourse(editorConfigToCourse(editor))
+    const located = locateIssues(issues, editor)
+    const issue = located.planGlobal.find((i) => i.message.includes('CLO "CLO99" không được'))
+    expect(issue?.level).toBe('error')
+    expect(located.tabOfIssue.get(issue!)).toBe('plan-exam')
+    expect(located.clo.CLO99).toBeUndefined()
+  })
+
   it('không có lỗi sau khi nạp và chuẩn hoá trọng số', () => {
     const editor = normalizeEditorWeights(loadMockEditor())
     const issues = dedupeIssues([

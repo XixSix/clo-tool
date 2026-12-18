@@ -104,22 +104,8 @@ export function validateIntegrity(course: Course): ValidationIssue[] {
     if (clo.id && !measuredClo.has(clo.id)) {
       issues.push({
         level: 'error',
-        scope: 'integrity',
-        targetId: clo.maClo,
+        scope: 'assessment',
         message: `CLO "${clo.maClo}" không được đợt đánh giá nào đo.`
-      })
-    }
-  }
-
-  // 4. CLO chưa được ánh xạ tới PI/PLO
-  const mappedClo = new Set(course.piList.flatMap((pi) => pi.cloIds))
-  for (const clo of course.cloList) {
-    if (clo.id && !mappedClo.has(clo.id)) {
-      issues.push({
-        level: 'warning',
-        scope: 'integrity',
-        targetId: clo.maClo,
-        message: `CLO "${clo.maClo}" chưa được ánh xạ tới PI/PLO nào.`
       })
     }
   }
