@@ -17,14 +17,6 @@ export function validatePlo(course: Course): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   const { ploList, ploThanhPhanList, piList, cloList } = course
 
-  if (ploList.length === 0) {
-    issues.push({
-      level: 'error',
-      scope: 'plo',
-      message: 'Chưa khai báo ánh xạ PLO/PI/CLO nào.'
-    })
-  }
-
   const cloIds = new Set(cloList.map((c) => c.id))
   const partialIds = new Set(ploThanhPhanList.map((p) => p.id))
   const piIds = new Set(piList.map((p) => p.id))

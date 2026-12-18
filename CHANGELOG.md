@@ -6,6 +6,14 @@ Mọi thay đổi đáng chú ý của phần mềm được ghi ở đây. Đ�
 
 ## [Unreleased]
 
+## [1.0.10] - 2026-12-18
+
+### Sửa
+
+- Không còn báo thiếu ma trận PI/PLO hoặc yêu cầu ánh xạ từng CLO khi nhập môn học.
+- Lỗi CLO chưa được đợt đánh giá nào đo hiển thị ở đầu danh sách **Các đợt đánh giá**
+  trên màn 2, thay vì ngay dưới dòng CLO ở màn 1.
+
 ## [1.0.9] - 2026-12-07
 
 ### Thay đổi
