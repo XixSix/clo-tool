@@ -3,7 +3,7 @@
  * Thuần TS (không React) để test được ngoài renderer.
  */
 
-import { hasWeightPrecision } from '@core/rules'
+import { hasWeightPrecision, WEIGHT_DECIMAL_PLACES } from '@core/rules'
 import type { ValidationIssue } from '@core/types/validation'
 import type {
   CourseDetailTab,
@@ -208,7 +208,7 @@ export function collectEditorIssues(editor: EditorConfig): ValidationIssue[] {
         level: 'error',
         scope: 'assessment',
         targetId: row.maDauDiem,
-        message: `Trọng số của CLO "${row.clo}" trong đợt "${row.maDauDiem}" chỉ được có tối đa một chữ số thập phân.`
+        message: `Trọng số của CLO "${row.clo}" trong đợt "${row.maDauDiem}" chỉ được có tối đa ${WEIGHT_DECIMAL_PLACES} chữ số thập phân.`
       })
     }
   }

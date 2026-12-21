@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { allocateWeights } from '../src/renderer/src/lib/weight-allocation'
 
 describe('allocateWeights', () => {
-  it('phân bổ từng 0,1% và giữ tổng 7,5%', () => {
-    expect(allocateWeights([1, 1], 7.5)).toEqual([3.8, 3.7])
+  it('phân bổ từng 0,001% và giữ tổng 7,123%', () => {
+    expect(allocateWeights([1, 1], 7.123)).toEqual([3.562, 3.561])
   })
 
   it('tổng đúng 100 cho trọng số lẻ', () => {
-    expect(allocateWeights([33.33, 33.33, 33.34], 100)).toEqual([33.3, 33.3, 33.4])
+    expect(allocateWeights([1, 1, 1], 100)).toEqual([33.334, 33.333, 33.333])
   })
 
   it('trả mảng rỗng khi đầu vào rỗng', () => {

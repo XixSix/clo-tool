@@ -44,7 +44,7 @@ import {
   Trash2
 } from 'lucide-react'
 import { cn } from 'cn'
-import { hasWeightPrecision, roundHalfUp } from '@core/rules'
+import { hasWeightPrecision, roundHalfUp, WEIGHT_DECIMAL_PLACES, WEIGHT_STEP } from '@core/rules'
 import type { ValidationIssue } from '@core/types/validation'
 import { allocateWeights } from '@renderer/lib/weight-allocation'
 import { duplicateAssessment } from '@renderer/lib/duplicate-assessment'
@@ -255,10 +255,10 @@ export function PlanWizard({
     })
   }
 
-  /** Đặt trọng số cho đợt: phân bổ theo điểm câu hỏi nếu có, hoặc chia đều theo từng 0,1%. */
+  /** Đặt trọng số cho đợt: phân bổ theo điểm câu hỏi nếu có, hoặc chia đều. */
   const setDotTotalWeight = (dot: Dot, total: number): void => {
     const n = dot.rows.length
-    if (n === 0 || !hasWeightPrecision(total) || total < 0) return
+    if (n === 0 || !hasWeightPrecision(total) || total < 0 || total > 100) return
 
     // Tính điểm câu hỏi theo từng CLO nếu có câu hỏi
     const questions = dot.questions
@@ -296,7 +296,7 @@ export function PlanWizard({
     if (dot.rows.some((row) => !hasWeightPrecision(row.trongSoPhanTram))) return
     const totalWeight = roundHalfUp(
       dot.rows.reduce((sum, row) => sum + row.trongSoPhanTram, 0),
-      1
+      WEIGHT_DECIMAL_PLACES
     )
     setDotTotalWeight(dot, totalWeight)
   }
@@ -417,8 +417,11 @@ export function PlanWizard({
     }))
   }
 
-  const totalWeight = config.keHoachDanhGia.reduce((sum, p) => sum + p.trongSoPhanTram, 0)
-  const weightOk = config.keHoachDanhGia.length > 0 && Math.abs(totalWeight - 100) < 0.01
+  const totalWeight = roundHalfUp(
+    config.keHoachDanhGia.reduce((sum, p) => sum + p.trongSoPhanTram, 0),
+    WEIGHT_DECIMAL_PLACES
+  )
+  const weightOk = totalWeight === 100
 
   return (
     <Card>
@@ -440,7 +443,7 @@ export function PlanWizard({
             {dots.map((dot) => {
               const dotWeight = roundHalfUp(
                 dot.rows.reduce((sum, p) => sum + p.trongSoPhanTram, 0),
-                2
+                WEIGHT_DECIMAL_PLACES
               )
               const dotIssueList = dotIssues[dot.maDauDiem] ?? []
               const dotHasError = dotIssueList.some((issue) => issue.level === 'error')
@@ -582,7 +585,7 @@ export function PlanWizard({
                             type="number"
                             min="0"
                             max="100"
-                            step="0.1"
+                            step={WEIGHT_STEP}
                             value={dotWeight || ''}
                             placeholder="VD: 30"
                             aria-invalid={dotHasError || undefined}
@@ -647,7 +650,7 @@ export function PlanWizard({
                                     <Input
                                       type="number"
                                       min="0"
-                                      step="0.1"
+                                      step={WEIGHT_STEP}
                                       value={row.trongSoPhanTram || ''}
                                       aria-invalid={dotHasError || undefined}
                                       onChange={(e) => {
@@ -764,7 +767,7 @@ export function PlanWizard({
             )}
           >
             {weightOk ? <CheckCircle className="size-4" /> : <AlertCircle className="size-4" />}
-            <span>Tổng trọng số kế hoạch: {totalWeight.toFixed(2)}% (phải bằng 100%)</span>
+            <span>Tổng trọng số kế hoạch: {totalWeight}% (phải bằng 100%)</span>
           </div>
         )}
       </CardContent>

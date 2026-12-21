@@ -9,6 +9,7 @@ import {
   CardContent
 } from '@renderer/components/ui/card'
 import { Badge } from '@renderer/components/ui/badge'
+import { roundHalfUp, WEIGHT_DECIMAL_PLACES } from '@core/rules'
 import type { Course } from '@core/types'
 import { toCourseView } from '@renderer/lib/result-view'
 import { cn } from 'cn'
@@ -40,10 +41,16 @@ export function CourseConfigCard({ config }: CourseConfigCardProps): React.React
 
   const courseView = toCourseView(config)
   const isThucHanh = courseView.courseInfo.loaiHp === 'thuc_hanh'
-  const totalCloWeight = courseView.cloList.reduce((sum, c) => sum + (c.trongSoClo || 1), 0)
-  const totalPlanWeight = courseView.keHoachDanhGia.reduce((sum, p) => sum + p.trongSoPhanTram, 0)
-  const cloWeightOk = Math.abs(totalCloWeight - 100) < 0.01
-  const planWeightOk = Math.abs(totalPlanWeight - 100) < 0.01
+  const totalCloWeight = roundHalfUp(
+    courseView.cloList.reduce((sum, c) => sum + (c.trongSoClo ?? 0), 0),
+    WEIGHT_DECIMAL_PLACES
+  )
+  const totalPlanWeight = roundHalfUp(
+    config.dotDanhGia.reduce((sum, dot) => sum + dot.trongSoPhanTram, 0),
+    WEIGHT_DECIMAL_PLACES
+  )
+  const cloWeightOk = totalCloWeight === 100
+  const planWeightOk = totalPlanWeight === 100
 
   // Check exam scores
   const maxScores: Record<string, number> = {}
@@ -92,7 +99,7 @@ export function CourseConfigCard({ config }: CourseConfigCardProps): React.React
             )}
           >
             {cloWeightOk ? <CheckCircle className="size-4" /> : <AlertCircle className="size-4" />}
-            <span>Tổng trọng số CLO: {totalCloWeight.toFixed(2)}%</span>
+            <span>Tổng trọng số CLO: {totalCloWeight}%</span>
           </div>
         )}
 
@@ -104,7 +111,7 @@ export function CourseConfigCard({ config }: CourseConfigCardProps): React.React
           )}
         >
           {planWeightOk ? <CheckCircle className="size-4" /> : <AlertCircle className="size-4" />}
-          <span>Tổng trọng số kế hoạch: {totalPlanWeight.toFixed(2)}%</span>
+          <span>Tổng trọng số kế hoạch: {totalPlanWeight}%</span>
         </div>
 
         {/* Exam scores */}

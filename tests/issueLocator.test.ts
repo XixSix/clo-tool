@@ -89,12 +89,12 @@ describe('locateIssues — dữ liệu mẫu vòng tròn', () => {
 })
 
 describe('locateIssues — lỗi trọng số', () => {
-  it('giữ nguyên trọng số một chữ số thập phân khi lưu và tải lại', () => {
+  it('giữ nguyên trọng số 3 chữ số thập phân khi lưu và tải lại', () => {
     const editor = loadMockEditor()
     const rows = editor.keHoachDanhGia.filter((row) => row.maDauDiem === 'GKT')
-    rows[0].trongSoPhanTram = 7.5
-    rows[1].trongSoPhanTram = 0.1
-    rows[2].trongSoPhanTram = 7.4
+    rows[0].trongSoPhanTram = 7.123
+    rows[1].trongSoPhanTram = 0.001
+    rows[2].trongSoPhanTram = 7.876
     const course = editorConfigToCourse(editor)
     expect(validateCourse(course).filter((issue) => issue.level === 'error')).toEqual([])
     const reloaded = courseToEditor(course)
@@ -105,11 +105,11 @@ describe('locateIssues — lỗi trọng số', () => {
     ).toEqual(rows.map((row) => row.trongSoPhanTram))
   })
 
-  it('trọng số hai chữ số thập phân rơi vào bucket đợt đánh giá', () => {
+  it('trọng số 4 chữ số thập phân rơi vào bucket đợt đánh giá', () => {
     const editor = loadMockEditor()
     const rows = editor.keHoachDanhGia.filter((row) => row.maDauDiem === 'GKT')
-    rows[0].trongSoPhanTram = 7.55
-    rows[1].trongSoPhanTram = 3.45
+    rows[0].trongSoPhanTram = 7.1234
+    rows[1].trongSoPhanTram = 3.8766
 
     const issues = dedupeIssues([
       ...validateCourse(editorConfigToCourse(editor)),

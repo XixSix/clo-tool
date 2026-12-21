@@ -27,9 +27,12 @@ export function roundHalfUp(val: number | string | Decimal, decimals = 1): numbe
   return d.toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP).toNumber()
 }
 
-/** Trọng số nhập theo phần trăm có tối đa một chữ số thập phân. */
+/** Độ chính xác của trọng số nhập theo phần trăm. */
+export const WEIGHT_DECIMAL_PLACES = 3
+export const WEIGHT_STEP = 10 ** -WEIGHT_DECIMAL_PLACES
+
 export function hasWeightPrecision(weight: number): boolean {
-  return Number.isFinite(weight) && weight === roundHalfUp(weight, 1)
+  return Number.isFinite(weight) && weight === roundHalfUp(weight, WEIGHT_DECIMAL_PLACES)
 }
 
 /**

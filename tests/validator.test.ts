@@ -120,33 +120,33 @@ describe('validateCloList - phần CLO_LIST', () => {
     ).toBe(true)
   })
 
-  it('Học phần thực hành tổng Trong_So_CLO ≠ 100 -> lỗi', () => {
-    const course = mock()
-    course.loaiHp = 'thuc_hanh'
-    // 5 CLO × 10% = 50% → thiếu
-    course.cloList.forEach((c) => (c.trongSoClo = 10))
-    const messages = errors(validateCourse(course)).map((i) => i.message)
-    expect(messages).toContain('Học phần thực hành yêu cầu tổng Trọng số CLO = 100% (hiện 50%).')
-  })
-
-  it('Học phần thực hành chấp nhận trọng số một chữ số thập phân có tổng 100%', () => {
+  it('Học phần thực hành tổng Trong_So_CLO lệch 0,001% -> lỗi', () => {
     const course = mock()
     course.loaiHp = 'thuc_hanh'
     course.cloList.forEach((c) => (c.trongSoClo = 20))
-    course.cloList[0].trongSoClo = 7.5
-    course.cloList[1].trongSoClo = 32.5
+    course.cloList[0].trongSoClo = 19.999
+    const messages = errors(validateCourse(course)).map((i) => i.message)
+    expect(messages).toContain('Học phần thực hành yêu cầu tổng Trọng số CLO = 100% (hiện 99.999%).')
+  })
+
+  it('Học phần thực hành chấp nhận trọng số 3 chữ số thập phân có tổng 100%', () => {
+    const course = mock()
+    course.loaiHp = 'thuc_hanh'
+    course.cloList.forEach((c) => (c.trongSoClo = 20))
+    course.cloList[0].trongSoClo = 7.123
+    course.cloList[1].trongSoClo = 32.877
     expect(errors(validateCourse(course))).toHaveLength(0)
   })
 
-  it('Học phần thực hành từ chối trọng số hai chữ số thập phân dù tổng bằng 100%', () => {
+  it('Học phần thực hành từ chối trọng số 4 chữ số thập phân dù tổng bằng 100%', () => {
     const course = mock()
     course.loaiHp = 'thuc_hanh'
     course.cloList.forEach((c) => (c.trongSoClo = 20))
-    course.cloList[0].trongSoClo = 7.55
-    course.cloList[1].trongSoClo = 32.45
+    course.cloList[0].trongSoClo = 7.1234
+    course.cloList[1].trongSoClo = 32.8766
     const messages = errors(validateCourse(course)).map((i) => i.message)
     expect(messages).toContain(
-      'Trọng số CLO của "CLO1" chỉ được có tối đa một chữ số thập phân.'
+      'Trọng số CLO của "CLO1" chỉ được có tối đa 3 chữ số thập phân.'
     )
   })
 
@@ -169,31 +169,31 @@ describe('validateCloList - phần CLO_LIST', () => {
 })
 
 describe('validateKeHoach - phần KE_HOACH_DANH_GIA', () => {
-  it('trọng số một chữ số thập phân có tổng 100% -> không lỗi', () => {
+  it('trọng số 3 chữ số thập phân có tổng 100% -> không lỗi', () => {
     const course = mock()
     const [dot0, dot1] = course.dotDanhGia
-    dot0.trongSoPhanTram = 20.5
+    dot0.trongSoPhanTram = 7.123
     // Bù lại đợt khác để tổng vẫn 100, tránh lỗi chồng lấn nhiễu
-    dot1.trongSoPhanTram -= 0.5
+    dot1.trongSoPhanTram = 27.877
     expect(errors(validateCourse(course))).toHaveLength(0)
   })
 
-  it('trọng số hai chữ số thập phân nhưng tổng đúng 100% -> chỉ báo lỗi độ chính xác', () => {
+  it('trọng số 4 chữ số thập phân nhưng tổng đúng 100% -> chỉ báo lỗi độ chính xác', () => {
     const course = mock()
-    course.dotDanhGia[0].trongSoPhanTram = 20.55
-    course.dotDanhGia[1].trongSoPhanTram -= 0.55
+    course.dotDanhGia[0].trongSoPhanTram = 7.1234
+    course.dotDanhGia[1].trongSoPhanTram = 27.8766
     const messages = errors(validateCourse(course)).map((i) => i.message)
     expect(messages.some((m) => m.includes('phải bằng 100%'))).toBe(false)
     expect(messages).toContain(
-      `Trọng số của đợt "${course.dotDanhGia[0].id}" chỉ được có tối đa một chữ số thập phân (nhận 20.55%).`
+      `Trọng số của đợt "${course.dotDanhGia[0].id}" chỉ được có tối đa 3 chữ số thập phân (nhận 7.1234%).`
     )
   })
 
-  it('trọng số nguyên nhưng tổng lệch -> báo tổng ≠ 100%', () => {
+  it('tổng trọng số lệch 0,001% -> báo tổng ≠ 100%', () => {
     const course = mock()
-    course.dotDanhGia[0].trongSoPhanTram = 19
+    course.dotDanhGia[0].trongSoPhanTram = 19.999
     const messages = errors(validateCourse(course)).map((i) => i.message)
-    expect(messages).toContain('Tổng trọng số kế hoạch đánh giá = 99%, phải bằng 100%.')
+    expect(messages).toContain('Tổng trọng số kế hoạch đánh giá = 99.999%, phải bằng 100%.')
   })
 
   it('trọng số <= 0 -> lỗi', () => {

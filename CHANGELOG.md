@@ -6,6 +6,13 @@ Mọi thay đổi đáng chú ý của phần mềm được ghi ở đây. Đ�
 
 ## [Unreleased]
 
+## [1.0.12] - 2026-12-21
+
+### Sửa
+
+- Trọng số CLO và đợt đánh giá cho phép tối đa 3 chữ số thập phân: nhận 7,123% và từ chối
+  7,1234%. Tổng trọng số vẫn phải bằng 100%.
+
 ## [1.0.11] - 2026-12-21
 
 ### Sửa
