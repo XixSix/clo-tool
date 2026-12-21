@@ -3,7 +3,7 @@
  */
 
 import type { AssessmentGroup, Course, ValidationIssue } from '../../types'
-import { roundHalfUp } from '../../rules'
+import { hasWeightPrecision, roundHalfUp } from '../../rules'
 
 const VALID_GROUPS: AssessmentGroup[] = ['CC', 'GK', 'CK']
 const VALID_INPUT_MODES = new Set(['QUESTION_SCORE', 'DIRECT_CLO_SCORE', 'ATTENDANCE'])
@@ -68,12 +68,12 @@ export const validateAssessment = (course: Course): ValidationIssue[] => {
       })
     }
 
-    if (!Number.isInteger(dot.trongSoPhanTram)) {
+    if (!hasWeightPrecision(dot.trongSoPhanTram)) {
       issues.push({
         level: 'error',
         scope: 'assessment',
         targetId: dot.id,
-        message: `Trọng số của đợt "${dot.id}" phải là số nguyên % (nhận ${dot.trongSoPhanTram}).`
+        message: `Trọng số của đợt "${dot.id}" chỉ được có tối đa một chữ số thập phân (nhận ${dot.trongSoPhanTram}%).`
       })
     } else if (dot.trongSoPhanTram <= 0) {
       issues.push({
@@ -158,13 +158,15 @@ export const validateAssessment = (course: Course): ValidationIssue[] => {
     }
   }
 
-  const totalWeight = dots.reduce((sum, dot) => sum + dot.trongSoPhanTram, 0)
-  if (dots.every((dot) => Number.isInteger(dot.trongSoPhanTram)) && totalWeight !== 100) {
-    issues.push({
-      level: 'error',
-      scope: 'assessment',
-      message: `Tổng trọng số kế hoạch đánh giá = ${roundHalfUp(totalWeight, 2)}%, phải bằng 100%.`
-    })
+  if (dots.every((dot) => hasWeightPrecision(dot.trongSoPhanTram))) {
+    const totalWeight = roundHalfUp(dots.reduce((sum, dot) => sum + dot.trongSoPhanTram, 0), 1)
+    if (totalWeight !== 100) {
+      issues.push({
+        level: 'error',
+        scope: 'assessment',
+        message: `Tổng trọng số kế hoạch đánh giá = ${totalWeight}%, phải bằng 100%.`
+      })
+    }
   }
 
   // CLO chỉ đo bằng chuyên cần/thái độ (Quyết định #7: không chặn)

@@ -10,8 +10,7 @@ import { validateCourse } from '@core/validator/course'
 import type { CourseConfig, EditorConfig } from '../src/renderer/src/components/screens/courses/course-editor-types'
 import {
   courseToEditor,
-  editorConfigToCourse,
-  normalizeEditorWeights
+  editorConfigToCourse
 } from '../src/renderer/src/components/screens/courses/course-adapter'
 import {
   collectEditorIssues,
@@ -42,7 +41,7 @@ function loadMockEditor(): EditorConfig {
 
 describe('locateIssues — dữ liệu mẫu vòng tròn', () => {
   it('môn không nhập ma trận PI/PLO không phát sinh lỗi hay cảnh báo mới', () => {
-    const editor = normalizeEditorWeights(loadMockEditor())
+    const editor = loadMockEditor()
     const before = validateCourse(editorConfigToCourse(editor))
     editor.maTranPlo = []
     for (const issue of validateCourse(editorConfigToCourse(editor))) {
@@ -62,7 +61,7 @@ describe('locateIssues — dữ liệu mẫu vòng tròn', () => {
   })
 
   it('không có lỗi sau khi nạp và chuẩn hoá trọng số', () => {
-    const editor = normalizeEditorWeights(loadMockEditor())
+    const editor = loadMockEditor()
     const issues = dedupeIssues([
       ...validateCourse(editorConfigToCourse(editor)),
       ...collectEditorIssues(editor)
@@ -71,7 +70,7 @@ describe('locateIssues — dữ liệu mẫu vòng tròn', () => {
   })
 
   it('mọi issue đều có tab và tabStats đếm đủ', () => {
-    const editor = normalizeEditorWeights(loadMockEditor())
+    const editor = loadMockEditor()
     const issues = dedupeIssues([
       ...validateCourse(editorConfigToCourse(editor)),
       ...collectEditorIssues(editor)
@@ -90,11 +89,25 @@ describe('locateIssues — dữ liệu mẫu vòng tròn', () => {
 })
 
 describe('locateIssues — lỗi trọng số', () => {
-  it('trọng số lẻ rơi vào bucket đợt đánh giá', () => {
+  it('giữ nguyên trọng số một chữ số thập phân khi lưu và tải lại', () => {
+    const editor = loadMockEditor()
+    const rows = editor.keHoachDanhGia.filter((row) => row.maDauDiem === 'CC')
+    expect(rows.length).toBeGreaterThan(1)
+    rows[0].trongSoPhanTram = 7.5
+    rows[1].trongSoPhanTram = 0.1
+    const reloaded = courseToEditor(editorConfigToCourse(editor))
+    expect(
+      reloaded.keHoachDanhGia
+        .filter((row) => row.maDauDiem === 'CC')
+        .map((row) => row.trongSoPhanTram)
+    ).toEqual(rows.map((row) => row.trongSoPhanTram))
+  })
+
+  it('trọng số hai chữ số thập phân rơi vào bucket đợt đánh giá', () => {
     const editor = loadMockEditor()
     const row = editor.keHoachDanhGia.find((r) => r.maDauDiem === 'GKT')
     expect(row).toBeDefined()
-    row!.trongSoPhanTram = 5.5
+    row!.trongSoPhanTram = 7.55
 
     const issues = dedupeIssues([
       ...validateCourse(editorConfigToCourse(editor)),

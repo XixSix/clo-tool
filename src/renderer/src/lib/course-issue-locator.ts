@@ -3,6 +3,7 @@
  * Thuần TS (không React) để test được ngoài renderer.
  */
 
+import { hasWeightPrecision } from '@core/rules'
 import type { ValidationIssue } from '@core/types/validation'
 import type {
   CourseDetailTab,
@@ -175,7 +176,7 @@ export function locateIssues(issues: ValidationIssue[], editor: EditorConfig): L
 /**
  * Các lỗi chỉ editor mới thấy được vì adapter bỏ dữ liệu khi chuyển sang `Course`
  * (dòng CLO trống mã, dòng kế hoạch chưa chọn CLO, dòng ma trận thiếu cặp PLO/PI,
- * trọng số thập phân mà core yêu cầu nguyên).
+ * trọng số từng CLO trong đợt).
  */
 export function collectEditorIssues(editor: EditorConfig): ValidationIssue[] {
   const issues: ValidationIssue[] = []
@@ -202,16 +203,12 @@ export function collectEditorIssues(editor: EditorConfig): ValidationIssue[] {
         message: `Đợt "${row.maDauDiem}" có dòng chưa chọn CLO — dòng này sẽ bị bỏ khi lưu.`
       })
     }
-    if (
-      Number.isFinite(row.trongSoPhanTram) &&
-      row.trongSoPhanTram > 0 &&
-      !Number.isInteger(row.trongSoPhanTram)
-    ) {
+    if (!hasWeightPrecision(row.trongSoPhanTram)) {
       issues.push({
         level: 'error',
         scope: 'assessment',
         targetId: row.maDauDiem,
-        message: `Trọng số ${row.trongSoPhanTram}% của đợt "${row.maDauDiem}" phải là số nguyên.`
+        message: `Trọng số của CLO "${row.clo}" trong đợt "${row.maDauDiem}" chỉ được có tối đa một chữ số thập phân.`
       })
     }
   }

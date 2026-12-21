@@ -129,11 +129,25 @@ describe('validateCloList - phần CLO_LIST', () => {
     expect(messages).toContain('Học phần thực hành yêu cầu tổng Trọng số CLO = 100% (hiện 50%).')
   })
 
-  it('Học phần thực hành tổng Trong_So_CLO = 100 -> không lỗi', () => {
+  it('Học phần thực hành chấp nhận trọng số một chữ số thập phân có tổng 100%', () => {
     const course = mock()
     course.loaiHp = 'thuc_hanh'
     course.cloList.forEach((c) => (c.trongSoClo = 20))
+    course.cloList[0].trongSoClo = 7.5
+    course.cloList[1].trongSoClo = 32.5
     expect(errors(validateCourse(course))).toHaveLength(0)
+  })
+
+  it('Học phần thực hành từ chối trọng số hai chữ số thập phân dù tổng bằng 100%', () => {
+    const course = mock()
+    course.loaiHp = 'thuc_hanh'
+    course.cloList.forEach((c) => (c.trongSoClo = 20))
+    course.cloList[0].trongSoClo = 7.55
+    course.cloList[1].trongSoClo = 32.45
+    const messages = errors(validateCourse(course)).map((i) => i.message)
+    expect(messages).toContain(
+      'Trọng số CLO của "CLO1" chỉ được có tối đa một chữ số thập phân.'
+    )
   })
 
   it('Bac_Nang_Luc trống / sai định dạng / bậc vượt thang -> cảnh báo', () => {
@@ -155,28 +169,23 @@ describe('validateCloList - phần CLO_LIST', () => {
 })
 
 describe('validateKeHoach - phần KE_HOACH_DANH_GIA', () => {
-  it('trọng số không nguyên -> lỗi', () => {
+  it('trọng số một chữ số thập phân có tổng 100% -> không lỗi', () => {
     const course = mock()
     const [dot0, dot1] = course.dotDanhGia
     dot0.trongSoPhanTram = 20.5
     // Bù lại đợt khác để tổng vẫn 100, tránh lỗi chồng lấn nhiễu
     dot1.trongSoPhanTram -= 0.5
-    const messages = errors(validateCourse(course)).map((i) => i.message)
-    expect(messages).toContain(`Trọng số của đợt "${dot0.id}" phải là số nguyên % (nhận 20.5).`)
-    expect(messages).toContain(
-      `Trọng số của đợt "${dot1.id}" phải là số nguyên % (nhận ${dot1.trongSoPhanTram}).`
-    )
+    expect(errors(validateCourse(course))).toHaveLength(0)
   })
 
-  it('trọng số thập phân nhưng tổng đúng 100 -> CHỈ báo lỗi nguyên, không báo tổng ≠ 100%', () => {
+  it('trọng số hai chữ số thập phân nhưng tổng đúng 100% -> chỉ báo lỗi độ chính xác', () => {
     const course = mock()
-    course.dotDanhGia[0].trongSoPhanTram = 20.5
-    // Bù để tổng vẫn = 100 (20.5 + đổi đợt khác 15 -> 14.5)
-    course.dotDanhGia[1].trongSoPhanTram -= 0.5
+    course.dotDanhGia[0].trongSoPhanTram = 20.55
+    course.dotDanhGia[1].trongSoPhanTram -= 0.55
     const messages = errors(validateCourse(course)).map((i) => i.message)
     expect(messages.some((m) => m.includes('phải bằng 100%'))).toBe(false)
     expect(messages).toContain(
-      `Trọng số của đợt "${course.dotDanhGia[0].id}" phải là số nguyên % (nhận 20.5).`
+      `Trọng số của đợt "${course.dotDanhGia[0].id}" chỉ được có tối đa một chữ số thập phân (nhận 20.55%).`
     )
   })
 

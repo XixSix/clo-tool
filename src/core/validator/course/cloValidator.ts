@@ -2,7 +2,7 @@
  * Validate danh mục chuẩn đầu ra học phần — CLO (khối `clo`).
  */
 
-import { roundHalfUp } from '../../rules'
+import { hasWeightPrecision, roundHalfUp } from '../../rules'
 import type { Course, ValidationIssue } from '../../types'
 
 // Chấp nhận cả dạng phân cấp CLOx.y (ví dụ CLO1.1) theo QĐ450
@@ -99,6 +99,13 @@ export function validateCloList(course: Course): ValidationIssue[] {
         scope: 'clo',
         targetId: clo.maClo,
         message: `Trọng số CLO của "${clo.maClo}" phải thuộc (0..100].`
+      })
+    } else if (clo.trongSoClo !== undefined && !hasWeightPrecision(clo.trongSoClo)) {
+      issues.push({
+        level: 'error',
+        scope: 'clo',
+        targetId: clo.maClo,
+        message: `Trọng số CLO của "${clo.maClo}" chỉ được có tối đa một chữ số thập phân.`
       })
     }
   }
