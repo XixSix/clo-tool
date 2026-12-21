@@ -6,6 +6,13 @@ Mọi thay đổi đáng chú ý của phần mềm được ghi ở đây. Đ�
 
 ## [Unreleased]
 
+## [1.0.11] - 2026-12-21
+
+### Sửa
+
+- Trọng số CLO và đợt đánh giá cho phép tối đa một chữ số thập phân (ví dụ 7,5%).
+  Cấu hình có trọng số như 7,55% không lưu được; tổng trọng số vẫn phải bằng 100%.
+
 ## [1.0.10] - 2026-12-18
 
 ### Sửa

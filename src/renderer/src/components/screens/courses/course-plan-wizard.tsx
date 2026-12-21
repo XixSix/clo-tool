@@ -44,8 +44,9 @@ import {
   Trash2
 } from 'lucide-react'
 import { cn } from 'cn'
+import { hasWeightPrecision, roundHalfUp } from '@core/rules'
 import type { ValidationIssue } from '@core/types/validation'
-import { allocateIntegers } from '@renderer/lib/weight-allocation'
+import { allocateWeights } from '@renderer/lib/weight-allocation'
 import { duplicateAssessment } from '@renderer/lib/duplicate-assessment'
 import type { EditorConfig, EditorPlan, EditorQuestion } from './course-editor-types'
 import { ASSESSMENT_GROUPS, QUESTION_TYPES } from './course-editor-types'
@@ -254,12 +255,10 @@ export function PlanWizard({
     })
   }
 
-  /** Đặt trọng số cho đợt: phân bổ số nguyên theo điểm câu hỏi nếu có, hoặc chia đều. */
+  /** Đặt trọng số cho đợt: phân bổ theo điểm câu hỏi nếu có, hoặc chia đều theo từng 0,1%. */
   const setDotTotalWeight = (dot: Dot, total: number): void => {
     const n = dot.rows.length
-    if (n === 0 || !Number.isFinite(total) || total < 0) return
-
-    const target = Math.round(total)
+    if (n === 0 || !hasWeightPrecision(total) || total < 0) return
 
     // Tính điểm câu hỏi theo từng CLO nếu có câu hỏi
     const questions = dot.questions
@@ -274,9 +273,9 @@ export function PlanWizard({
 
     setConfig((c) => {
       const dotRows = c.keHoachDanhGia.filter((p) => p.maDauDiem === dot.maDauDiem)
-      const weights = allocateIntegers(
+      const weights = allocateWeights(
         dotRows.map((row) => (totalQScore > 0 ? cloScores[row.clo] || 0 : 1)),
-        target
+        total
       )
       let index = 0
 
@@ -294,7 +293,11 @@ export function PlanWizard({
 
   /** Đồng bộ phân bổ trọng số CLO theo điểm tối đa câu hỏi của đợt. */
   const syncWeightsFromQuestions = (dot: Dot): void => {
-    const totalWeight = dot.rows.reduce((sum, r) => sum + (r.trongSoPhanTram || 0), 0)
+    if (dot.rows.some((row) => !hasWeightPrecision(row.trongSoPhanTram))) return
+    const totalWeight = roundHalfUp(
+      dot.rows.reduce((sum, row) => sum + row.trongSoPhanTram, 0),
+      1
+    )
     setDotTotalWeight(dot, totalWeight)
   }
 
@@ -435,7 +438,10 @@ export function PlanWizard({
         ) : (
           <div className="space-y-6">
             {dots.map((dot) => {
-              const dotWeight = dot.rows.reduce((sum, p) => sum + p.trongSoPhanTram, 0)
+              const dotWeight = roundHalfUp(
+                dot.rows.reduce((sum, p) => sum + p.trongSoPhanTram, 0),
+                2
+              )
               const dotIssueList = dotIssues[dot.maDauDiem] ?? []
               const dotHasError = dotIssueList.some((issue) => issue.level === 'error')
               const examCodes = [
@@ -575,11 +581,16 @@ export function PlanWizard({
                           <Input
                             type="number"
                             min="0"
-                            step="1"
+                            max="100"
+                            step="0.1"
                             value={dotWeight || ''}
                             placeholder="VD: 30"
                             aria-invalid={dotHasError || undefined}
-                            onChange={(e) => setDotTotalWeight(dot, Number(e.target.value) || 0)}
+                            onChange={(e) => {
+                              if (e.target.validity.valid) {
+                                setDotTotalWeight(dot, Number(e.target.value))
+                              }
+                            }}
                             onFocus={(e) => e.target.select()}
                             className="w-24 text-right font-mono text-sm"
                           />
@@ -636,7 +647,7 @@ export function PlanWizard({
                                     <Input
                                       type="number"
                                       min="0"
-                                      step="1"
+                                      step="0.1"
                                       value={row.trongSoPhanTram || ''}
                                       aria-invalid={dotHasError || undefined}
                                       onChange={(e) => {

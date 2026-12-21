@@ -52,12 +52,7 @@ import type {
   EditorClo,
   EditorConfig
 } from './course-editor-types'
-import {
-  courseToEditor,
-  editorConfigToCourse,
-  normalizeEditorWeights,
-  normalizeStoredCourse
-} from './course-adapter'
+import { courseToEditor, editorConfigToCourse, normalizeStoredCourse } from './course-adapter'
 import { CourseFilesCard } from './course-files-card'
 import { IssueLines, TabIssueBadge, ValidationSummary } from './validation-summary'
 
@@ -160,11 +155,6 @@ function ensureEditor(config: CourseConfig): EditorConfig {
     diemDanh: config.diemDanh ?? DEFAULT_ATTENDANCE_RULES,
     quyTac: config.quyTac ?? DEFAULT_BUSINESS_RULES
   }
-}
-
-/** Gắn _id cho dữ liệu đọc từ JSON/IPC và chuẩn hoá trọng số về số nguyên cho core. */
-function withIds(config: CourseConfig): EditorConfig {
-  return normalizeEditorWeights(ensureEditor(config))
 }
 
 function metaFromSession(session: SessionDto): CourseMetaInput {
@@ -277,7 +267,7 @@ export function CourseConfigEditor({
           applyDefaultBaseline()
           return
         }
-        const nextConfig = withIds(courseToEditor(saved.config))
+        const nextConfig = ensureEditor(courseToEditor(saved.config))
         const nextMeta: CourseMetaInput = saved.meta
           ? {
               lop: saved.meta.lop ?? session.lop,
@@ -413,7 +403,7 @@ export function CourseConfigEditor({
         const parsed = JSON.parse(e.target?.result as string) as unknown
         const course = normalizeStoredCourse(parsed)
         if (!course) throw new Error('Cấu hình không hợp lệ')
-        setConfig(withIds(courseToEditor(course)))
+        setConfig(ensureEditor(courseToEditor(course)))
         if (parsed && typeof parsed === 'object' && 'meta' in parsed) {
           const metaValue = (parsed as { meta?: CourseMetaInput }).meta
           if (metaValue) setMeta(metaValue)
@@ -668,7 +658,7 @@ export function CourseConfigEditor({
                               <Input
                                 type="number"
                                 min="0"
-                                step="1"
+                                step="0.1"
                                 value={clo.trongSoClo ?? ''}
                                 aria-invalid={rowHasError || undefined}
                                 onChange={(e) =>

@@ -16,8 +16,9 @@ import type {
   PerformanceIndicator,
   PLO
 } from '@core/types/course'
-import { roundHalfUp } from '@core/rules'
-import { allocateIntegers, roundIntegers } from '../../../lib/weight-allocation'
+import Decimal from 'decimal.js'
+import { hasWeightPrecision, roundHalfUp } from '@core/rules'
+import { allocateWeights } from '../../../lib/weight-allocation'
 import type {
   CLODefinition,
   CourseConfig,
@@ -66,32 +67,6 @@ export function editorConfigToCourse(editor: EditorConfig, meta?: CourseMetaLike
   )
 }
 
-/**
- * Chuẩn hoá trọng số về số nguyên khi NẠP dữ liệu (core yêu cầu `trongSoPhanTram` nguyên).
- * Tổng xấp xỉ 100 → phân bổ lại đúng 100; bản nháp lệch xa → chỉ làm tròn từng dòng.
- */
-export function normalizeEditorWeights(editor: EditorConfig): EditorConfig {
-  const rows = editor.keHoachDanhGia.filter((row) => row.clo !== '__PLACEHOLDER__')
-  if (rows.length === 0) return editor
-
-  const raw = rows.map((row) =>
-    Number.isFinite(row.trongSoPhanTram) ? row.trongSoPhanTram : 0
-  )
-  const total = raw.reduce((sum, value) => sum + value, 0)
-  const weights = Math.abs(total - 100) <= 0.5 ? allocateIntegers(raw, 100) : roundIntegers(raw)
-
-  let index = 0
-  return {
-    ...editor,
-    keHoachDanhGia: editor.keHoachDanhGia.map((row) => {
-      if (row.clo === '__PLACEHOLDER__') return row
-      const next = weights[index]
-      index += 1
-      return next === row.trongSoPhanTram ? row : { ...row, trongSoPhanTram: next }
-    })
-  }
-}
-
 /** Dữ liệu môn ngoài model, gắn thêm vào Course khi lưu (giảng viên, năm học). */
 export interface CourseMetaLike {
   giangVien?: string
@@ -119,7 +94,9 @@ export function editorToCourse(editor: CourseConfig, meta?: CourseMetaLike): Cou
   const dotDanhGia: AssessmentComponent[] = dotIds.map((dotId) => {
     const rows = planByDot.get(dotId) ?? []
     const questions = questionsByDot.get(dotId) ?? []
-    const totalWeight = rows.reduce((sum, row) => sum + (row.trongSoPhanTram || 0), 0)
+    const totalWeight = rows
+      .reduce((sum, row) => sum.plus(row.trongSoPhanTram), new Decimal(0))
+      .toNumber()
     const first = rows[0]
     const nhom: AssessmentGroup = first?.nhom ?? 'GK'
 
@@ -153,9 +130,10 @@ export function editorToCourse(editor: CourseConfig, meta?: CourseMetaLike): Cou
         } else {
           tyLe = 100 / allCloIds.length
         }
-        tyLe = roundHalfUp(tyLe, 2)
+        // Giữ đủ độ chính xác của tỷ lệ nội bộ để khôi phục trọng số theo từng 0,1%.
+        tyLe = roundHalfUp(tyLe, 6)
         if (idx === allCloIds.length - 1) {
-          tyLe = roundHalfUp(100 - allocatedTyLe, 2)
+          tyLe = roundHalfUp(100 - allocatedTyLe, 6)
         } else {
           allocatedTyLe += tyLe
         }
@@ -263,16 +241,23 @@ export function courseToEditor(course: Course): CourseConfig {
   const keHoachDanhGia: EvaluationPlanItem[] = []
   const cauHoi: QuestionColumn[] = []
   for (const dot of course.dotDanhGia) {
-    for (const mapping of dot.cloList) {
+    const rawWeights = dot.cloList.map((mapping) =>
+      new Decimal(dot.trongSoPhanTram).times(mapping.tyLePhanBo).div(100).toNumber()
+    )
+    const weights =
+      hasWeightPrecision(dot.trongSoPhanTram) && dot.trongSoPhanTram >= 0 && dot.trongSoPhanTram <= 100
+        ? allocateWeights(rawWeights, dot.trongSoPhanTram)
+        : rawWeights
+    dot.cloList.forEach((mapping, index) => {
       keHoachDanhGia.push({
         nhom: dot.nhom,
         thanhPhan: dot.tenDotDanhGia,
         maDauDiem: dot.id,
         clo: cloCode(mapping.cloId),
-        trongSoPhanTram: roundHalfUp((dot.trongSoPhanTram * mapping.tyLePhanBo) / 100, 2),
+        trongSoPhanTram: weights[index],
         cachNhapDiem: dot.cachNhapDiem
       })
-    }
+    })
     for (const de of dot.maDeList) {
       for (const q of de.cauHoi) {
         cauHoi.push({
