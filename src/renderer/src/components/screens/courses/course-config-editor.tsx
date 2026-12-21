@@ -37,6 +37,7 @@ import {
   Upload
 } from 'lucide-react'
 import { cn } from 'cn'
+import { roundHalfUp, WEIGHT_DECIMAL_PLACES, WEIGHT_STEP } from '@core/rules'
 import type { Course } from '@core/types'
 import type { BusinessRules, AttendanceRule } from '@core/types/rule'
 import type { ValidationIssue } from '@core/types/validation'
@@ -45,7 +46,6 @@ import { useCourseValidation } from '@renderer/hooks/use-course-validation'
 import { clearCourseDraft, readCourseDraft, writeCourseDraft } from '@renderer/lib/course-draft'
 import { PlanWizard } from './course-plan-wizard'
 import type {
-  CLODefinition,
   CourseConfig,
   CourseDetailTab,
   CourseInfo,
@@ -102,10 +102,6 @@ const DRAFT_AUTOSAVE_MS = 800
 
 function generateId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`
-}
-
-function sumCloWeights(cloList: CLODefinition[]): number {
-  return cloList.reduce((sum, clo) => sum + (clo.trongSoClo ?? 0), 0)
 }
 
 /** Danh sách CLO đã có mã hợp lệ, không trùng — dùng cho Select (Radix cấm value rỗng). */
@@ -307,6 +303,10 @@ export function CourseConfigEditor({
   } = validation
 
   const cloCodes = selectableCloCode(config.cloList)
+  const totalCloWeight = roundHalfUp(
+    config.cloList.reduce((sum, clo) => sum + (clo.trongSoClo ?? 0), 0),
+    WEIGHT_DECIMAL_PLACES
+  )
   const currentSnapshot = useMemo(() => snapshotOf(config, meta), [config, meta])
   const baselineReady = baseline !== null
   const dirty = baselineReady && currentSnapshot !== baseline
@@ -658,7 +658,7 @@ export function CourseConfigEditor({
                               <Input
                                 type="number"
                                 min="0"
-                                step="0.1"
+                                step={WEIGHT_STEP}
                                 value={clo.trongSoClo ?? ''}
                                 aria-invalid={rowHasError || undefined}
                                 onChange={(e) =>
@@ -708,14 +708,14 @@ export function CourseConfigEditor({
             <div
               className={cn(
                 'mt-3 flex items-center gap-2 text-sm',
-                Math.abs(sumCloWeights(config.cloList) - 100) < 0.01
+                totalCloWeight === 100
                   ? 'text-success'
                   : 'text-destructive'
               )}
             >
               <CheckCircle className="size-4" />
-              <span>Tổng trọng số: {sumCloWeights(config.cloList).toFixed(2)}%</span>
-              {Math.abs(sumCloWeights(config.cloList) - 100) >= 0.01 && (
+              <span>Tổng trọng số: {totalCloWeight}%</span>
+              {totalCloWeight !== 100 && (
                 <AlertCircle className="size-4" />
               )}
             </div>

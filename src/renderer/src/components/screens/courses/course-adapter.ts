@@ -28,6 +28,9 @@ import type {
   QuestionColumn
 } from './course-editor-types'
 
+// Tỷ lệ nội bộ cần chính xác hơn trọng số nhập để khôi phục trọng số của từng CLO.
+const ALLOCATION_DECIMAL_PLACES = 10
+
 function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
   const map = new Map<string, T[]>()
   for (const item of items) {
@@ -130,10 +133,9 @@ export function editorToCourse(editor: CourseConfig, meta?: CourseMetaLike): Cou
         } else {
           tyLe = 100 / allCloIds.length
         }
-        // Giữ đủ độ chính xác của tỷ lệ nội bộ để khôi phục trọng số theo từng 0,1%.
-        tyLe = roundHalfUp(tyLe, 6)
+        tyLe = roundHalfUp(tyLe, ALLOCATION_DECIMAL_PLACES)
         if (idx === allCloIds.length - 1) {
-          tyLe = roundHalfUp(100 - allocatedTyLe, 6)
+          tyLe = roundHalfUp(100 - allocatedTyLe, ALLOCATION_DECIMAL_PLACES)
         } else {
           allocatedTyLe += tyLe
         }

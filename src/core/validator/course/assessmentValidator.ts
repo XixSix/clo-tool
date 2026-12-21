@@ -3,7 +3,7 @@
  */
 
 import type { AssessmentGroup, Course, ValidationIssue } from '../../types'
-import { hasWeightPrecision, roundHalfUp } from '../../rules'
+import { hasWeightPrecision, roundHalfUp, WEIGHT_DECIMAL_PLACES } from '../../rules'
 
 const VALID_GROUPS: AssessmentGroup[] = ['CC', 'GK', 'CK']
 const VALID_INPUT_MODES = new Set(['QUESTION_SCORE', 'DIRECT_CLO_SCORE', 'ATTENDANCE'])
@@ -73,7 +73,7 @@ export const validateAssessment = (course: Course): ValidationIssue[] => {
         level: 'error',
         scope: 'assessment',
         targetId: dot.id,
-        message: `Trọng số của đợt "${dot.id}" chỉ được có tối đa một chữ số thập phân (nhận ${dot.trongSoPhanTram}%).`
+        message: `Trọng số của đợt "${dot.id}" chỉ được có tối đa ${WEIGHT_DECIMAL_PLACES} chữ số thập phân (nhận ${dot.trongSoPhanTram}%).`
       })
     } else if (dot.trongSoPhanTram <= 0) {
       issues.push({
@@ -159,7 +159,10 @@ export const validateAssessment = (course: Course): ValidationIssue[] => {
   }
 
   if (dots.every((dot) => hasWeightPrecision(dot.trongSoPhanTram))) {
-    const totalWeight = roundHalfUp(dots.reduce((sum, dot) => sum + dot.trongSoPhanTram, 0), 1)
+    const totalWeight = roundHalfUp(
+      dots.reduce((sum, dot) => sum + dot.trongSoPhanTram, 0),
+      WEIGHT_DECIMAL_PLACES
+    )
     if (totalWeight !== 100) {
       issues.push({
         level: 'error',

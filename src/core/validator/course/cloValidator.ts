@@ -2,7 +2,7 @@
  * Validate danh mục chuẩn đầu ra học phần — CLO (khối `clo`).
  */
 
-import { hasWeightPrecision, roundHalfUp } from '../../rules'
+import { hasWeightPrecision, roundHalfUp, WEIGHT_DECIMAL_PLACES } from '../../rules'
 import type { Course, ValidationIssue } from '../../types'
 
 // Chấp nhận cả dạng phân cấp CLOx.y (ví dụ CLO1.1) theo QĐ450
@@ -105,7 +105,7 @@ export function validateCloList(course: Course): ValidationIssue[] {
         level: 'error',
         scope: 'clo',
         targetId: clo.maClo,
-        message: `Trọng số CLO của "${clo.maClo}" chỉ được có tối đa một chữ số thập phân.`
+        message: `Trọng số CLO của "${clo.maClo}" chỉ được có tối đa ${WEIGHT_DECIMAL_PLACES} chữ số thập phân.`
       })
     }
   }
@@ -122,12 +122,15 @@ export function validateCloList(course: Course): ValidationIssue[] {
           .join(', ')}).`
       })
     } else {
-      const total = cloList.reduce((sum, c) => sum + (c.trongSoClo ?? 0), 0)
-      if (roundHalfUp(total, 2) !== 100) {
+      const total = roundHalfUp(
+        cloList.reduce((sum, c) => sum + (c.trongSoClo ?? 0), 0),
+        WEIGHT_DECIMAL_PLACES
+      )
+      if (total !== 100) {
         issues.push({
           level: 'error',
           scope: 'clo',
-          message: `Học phần thực hành yêu cầu tổng Trọng số CLO = 100% (hiện ${roundHalfUp(total, 2)}%).`
+          message: `Học phần thực hành yêu cầu tổng Trọng số CLO = 100% (hiện ${total}%).`
         })
       }
     }

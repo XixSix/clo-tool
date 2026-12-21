@@ -1,5 +1,6 @@
-/** Chia số thực thành số nguyên sao cho tổng đúng bằng `targetTotal` (largest remainder). */
+import { WEIGHT_DECIMAL_PLACES } from '@core/rules'
 
+/** Chia số thực thành số nguyên sao cho tổng đúng bằng `targetTotal` (largest remainder). */
 function allocateIntegers(values: number[], targetTotal: number): number[] {
   if (values.length === 0) return []
 
@@ -29,7 +30,8 @@ function allocateIntegers(values: number[], targetTotal: number): number[] {
   return result
 }
 
-/** Phân bổ trọng số theo từng 0,1%, giữ tổng trọng số của đợt. */
+/** Phân bổ trọng số theo bước nhỏ nhất cho phép, giữ tổng trọng số của đợt. */
 export function allocateWeights(values: number[], targetTotal: number): number[] {
-  return allocateIntegers(values, targetTotal * 10).map((units) => units / 10)
+  const scale = 10 ** WEIGHT_DECIMAL_PLACES
+  return allocateIntegers(values, targetTotal * scale).map((units) => units / scale)
 }
