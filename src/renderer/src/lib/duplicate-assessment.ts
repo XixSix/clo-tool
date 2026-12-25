@@ -10,6 +10,10 @@ export function duplicateAssessment(
 } {
   const rows = config.keHoachDanhGia.filter((p) => p.maDauDiem === sourceCode)
   if (!rows.length) throw new Error('Không tìm thấy đợt đánh giá cần nhân bản.')
+  const plan = config.keHoachDanhGia
+  let insertAt = plan.findIndex((row) => row.maDauDiem === sourceCode) + 1
+  while (plan[insertAt]?.maDauDiem === sourceCode) insertAt++
+
   const used = new Set(config.keHoachDanhGia.map((p) => p.maDauDiem))
   let suffix = 1
   while (used.has(`${rows[0].nhom}${suffix}`)) suffix++
@@ -31,13 +35,14 @@ export function duplicateAssessment(
     config: {
       ...config,
       keHoachDanhGia: [
-        ...config.keHoachDanhGia,
+        ...plan.slice(0, insertAt),
         ...rows.map((p) => ({
           ...p,
           _id: crypto.randomUUID(),
           maDauDiem: code,
           thanhPhan: `${p.thanhPhan || sourceCode} (bản sao)`
-        }))
+        })),
+        ...plan.slice(insertAt)
       ],
       cauHoi: [...config.cauHoi, ...questions]
     }
