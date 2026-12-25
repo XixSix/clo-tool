@@ -1,6 +1,11 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { CloApi, UpdateStatusDto } from '../shared/ipc'
 
+let updateStatus: UpdateStatusDto | undefined
+ipcRenderer.on('updater:status', (_event, status: UpdateStatusDto) => {
+  updateStatus = status
+})
+
 // Cầu nối bảo mật an toàn giữa Main Process và Renderer
 const api: CloApi = {
   setTitleBarTheme: (theme, background) =>
@@ -28,6 +33,7 @@ const api: CloApi = {
   onUpdateStatus: (listener) => {
     const handler = (_event: unknown, status: UpdateStatusDto): void => listener(status)
     ipcRenderer.on('updater:status', handler)
+    if (updateStatus) listener(updateStatus)
     return () => {
       ipcRenderer.removeListener('updater:status', handler)
     }
