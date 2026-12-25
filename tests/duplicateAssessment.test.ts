@@ -78,6 +78,20 @@ describe('Nhân bản đợt đánh giá', () => {
     })
   })
 
+  it('đặt bản sao ngay sau đợt gốc kể cả khi các dòng CLO nằm xen kẽ', () => {
+    const original = fixture()
+    const [source] = original.keHoachDanhGia
+    original.keHoachDanhGia.push(
+      { ...source, _id: 'other', maDauDiem: 'CK1' },
+      { ...source, _id: 'more', clo: 'CLO2' }
+    )
+    const { config } = duplicateAssessment(original, 'GK1')
+    expect(config.keHoachDanhGia.map((row) => row.maDauDiem)).toEqual([
+      'GK1', 'GK2', 'GK2', 'CK1', 'GK1'
+    ])
+    expect(editorToCourse(config).dotDanhGia.map((dot) => dot.id)).toEqual(['GK1', 'GK2', 'CK1'])
+  })
+
   it('né cả mã cột đã dùng bởi đợt khác', () => {
     const original = fixture()
     original.cauHoi.push({
