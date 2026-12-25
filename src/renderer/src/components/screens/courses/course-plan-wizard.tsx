@@ -39,6 +39,7 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  GripVertical,
   Plus,
   Sparkles,
   Trash2
@@ -48,6 +49,7 @@ import { hasWeightPrecision, roundHalfUp, WEIGHT_DECIMAL_PLACES, WEIGHT_STEP } f
 import type { ValidationIssue } from '@core/types/validation'
 import { allocateWeights } from '@renderer/lib/weight-allocation'
 import { duplicateAssessment } from '@renderer/lib/duplicate-assessment'
+import { reorderAssessments } from '@renderer/lib/reorder-assessments'
 import type { EditorConfig, EditorPlan, EditorQuestion } from './course-editor-types'
 import { ASSESSMENT_GROUPS, QUESTION_TYPES } from './course-editor-types'
 import { IssueLines } from './validation-summary'
@@ -129,6 +131,20 @@ function nextCotDiemCode(config: EditorConfig, maDauDiem: string): string {
   return code()
 }
 
+/** Dòng CLO đầu tiên thay dòng giữ chỗ để đợt không đổi vị trí. */
+function insertCloRow(rows: EditorPlan[], row: EditorPlan): EditorPlan[] {
+  const index = rows.findIndex(
+    (item) => item.maDauDiem === row.maDauDiem && item.clo === '__PLACEHOLDER__'
+  )
+  if (index < 0) return [...rows, row]
+  return [...rows.slice(0, index), row, ...rows.slice(index + 1)]
+}
+
+function dropPosition(event: React.DragEvent): 'before' | 'after' {
+  const bounds = event.currentTarget.getBoundingClientRect()
+  return event.clientY < bounds.top + bounds.height / 2 ? 'before' : 'after'
+}
+
 export function PlanWizard({
   config,
   setConfig,
@@ -140,8 +156,26 @@ export function PlanWizard({
   const dots = groupDots(config)
   const [cloPickerNonce, setCloPickerNonce] = useState(0)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  const [draggedCode, setDraggedCode] = useState<string | null>(null)
+  const [dropTarget, setDropTarget] = useState<{
+    code: string
+    position: 'before' | 'after'
+  } | null>(null)
+  const [movedCode, setMovedCode] = useState<string | null>(null)
   // Giữ mã đề chưa có câu hỏi nào; nếu chỉ suy ra từ cauHoi thì tab mới biến mất ngay.
   const [extraExamCodes, setExtraExamCodes] = useState<Record<string, string[]>>({})
+
+  const moveDot = (source: string, target: string, position: 'before' | 'after'): void => {
+    setConfig((current) => {
+      const rows = reorderAssessments(current.keHoachDanhGia, source, target, position)
+      return rows === current.keHoachDanhGia ? current : { ...current, keHoachDanhGia: rows }
+    })
+    setMovedCode(source)
+  }
+  const clearDrag = (): void => {
+    setDraggedCode(null)
+    setDropTarget(null)
+  }
 
   /** Thêm đợt mới: sinh mã đầu điểm tự động, thêm placeholder vào state để hiện card. */
   const addDot = (nhom: 'CC' | 'GK' | 'CK'): void => {
@@ -206,21 +240,16 @@ export function PlanWizard({
   const addCloToDot = (dot: Dot, clo: string): void => {
     setConfig((c) => ({
       ...c,
-      keHoachDanhGia: [
-        ...c.keHoachDanhGia.filter(
-          (p) => !(p.maDauDiem === dot.maDauDiem && p.clo === '__PLACEHOLDER__')
-        ),
-        {
-          _id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
-          nhom: dot.nhom,
-          thanhPhan: dot.thanhPhan,
-          maDauDiem: dot.maDauDiem,
-          clo,
-          trongSoPhanTram: 0,
-          hinhThuc: dot.hinhThuc,
-          cachNhapDiem: dot.cachNhapDiem
-        }
-      ]
+      keHoachDanhGia: insertCloRow(c.keHoachDanhGia, {
+        _id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
+        nhom: dot.nhom,
+        thanhPhan: dot.thanhPhan,
+        maDauDiem: dot.maDauDiem,
+        clo,
+        trongSoPhanTram: 0,
+        hinhThuc: dot.hinhThuc,
+        cachNhapDiem: dot.cachNhapDiem
+      })
     }))
   }
 
@@ -230,26 +259,18 @@ export function PlanWizard({
       const remaining = c.keHoachDanhGia.filter(
         (p) => !(p.maDauDiem === dot.maDauDiem && p.clo === clo)
       )
-      const hasRows = remaining.some(
-        (p) => p.maDauDiem === dot.maDauDiem && p.clo !== '__PLACEHOLDER__'
-      )
+      const firstIndex = c.keHoachDanhGia.findIndex((p) => p.maDauDiem === dot.maDauDiem)
+      if (firstIndex >= 0 && !remaining.some((p) => p.maDauDiem === dot.maDauDiem)) {
+        // Giữ đợt ở nguyên vị trí khi xóa CLO cuối.
+        remaining.splice(firstIndex, 0, {
+          ...c.keHoachDanhGia[firstIndex],
+          clo: '__PLACEHOLDER__',
+          trongSoPhanTram: 0
+        })
+      }
       return {
         ...c,
-        // Giữ card đợt khi CLO cuối bị xóa, nhưng không giữ CLO giả trong bảng.
-        keHoachDanhGia: hasRows
-          ? remaining
-          : [
-              ...remaining,
-              {
-                _id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
-                nhom: dot.nhom,
-                thanhPhan: dot.thanhPhan,
-                maDauDiem: dot.maDauDiem,
-                clo: '__PLACEHOLDER__',
-                trongSoPhanTram: 0,
-                hinhThuc: dot.hinhThuc
-              }
-            ],
+        keHoachDanhGia: remaining,
         cauHoi: c.cauHoi.filter((q) => !(q.maDauDiem === dot.maDauDiem && q.clo === clo))
       }
     })
@@ -372,19 +393,16 @@ export function PlanWizard({
         const hasCloInPlan = nextPlan.some((p) => p.maDauDiem === dotId && p.clo === patch.clo)
         if (!hasCloInPlan) {
           const dotPlan = nextPlan.find((p) => p.maDauDiem === dotId)
-          nextPlan = [
-            ...nextPlan.filter((p) => !(p.maDauDiem === dotId && p.clo === '__PLACEHOLDER__')),
-            {
-              _id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
-              nhom: dotPlan?.nhom ?? 'GK',
-              thanhPhan: dotPlan?.thanhPhan ?? '',
-              maDauDiem: dotId,
-              clo: patch.clo,
-              trongSoPhanTram: 0,
-              hinhThuc: dotPlan?.hinhThuc ?? '',
-              cachNhapDiem: dotPlan?.cachNhapDiem
-            }
-          ]
+          nextPlan = insertCloRow(nextPlan, {
+            _id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
+            nhom: dotPlan?.nhom ?? 'GK',
+            thanhPhan: dotPlan?.thanhPhan ?? '',
+            maDauDiem: dotId,
+            clo: patch.clo,
+            trongSoPhanTram: 0,
+            hinhThuc: dotPlan?.hinhThuc ?? '',
+            cachNhapDiem: dotPlan?.cachNhapDiem
+          })
         }
       }
       return {
@@ -422,6 +440,7 @@ export function PlanWizard({
     WEIGHT_DECIMAL_PLACES
   )
   const weightOk = totalWeight === 100
+  const movedIndex = dots.findIndex((dot) => dot.maDauDiem === movedCode)
 
   return (
     <Card>
@@ -430,9 +449,13 @@ export function PlanWizard({
         <CardDescription>
           Mỗi đợt là một lần đo (chuyên cần, kiểm tra, thi cuối kỳ...). Mã đầu điểm và mã cột điểm
           được sinh tự động — chỉ cần chọn nhóm, đặt tên, chọn CLO được đo và nhập câu hỏi.
+          Kéo tay nắm hoặc dùng phím ↑/↓ trên tay nắm để đổi thứ tự các đợt.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        <p className="sr-only" role="status">
+          {movedIndex >= 0 ? `Đợt ${movedCode} ở vị trí ${movedIndex + 1} trên ${dots.length}.` : ''}
+        </p>
         {planGlobal.length > 0 ? <IssueLines issues={planGlobal} /> : null}
         {dots.length === 0 ? (
           <p className="text-muted-foreground py-4 text-center text-sm">
@@ -440,7 +463,7 @@ export function PlanWizard({
           </p>
         ) : (
           <div className="space-y-6">
-            {dots.map((dot) => {
+            {dots.map((dot, index) => {
               const dotWeight = roundHalfUp(
                 dot.rows.reduce((sum, p) => sum + p.trongSoPhanTram, 0),
                 WEIGHT_DECIMAL_PLACES
@@ -454,14 +477,75 @@ export function PlanWizard({
                   ...(extraExamCodes[dot.maDauDiem] ?? [])
                 ])
               ]
+              const dropEdge = dropTarget?.code === dot.maDauDiem ? dropTarget.position : null
 
               return (
-                <Card key={dot.maDauDiem} className="border-primary/20">
+                <Card
+                  key={dot.maDauDiem}
+                  className={cn(
+                    'border-primary/20',
+                    dropEdge === 'before' && 'border-t-2 border-t-primary',
+                    dropEdge === 'after' && 'border-b-2 border-b-primary'
+                  )}
+                  onDragOver={(event) => {
+                    if (!draggedCode) return
+                    if (draggedCode === dot.maDauDiem) {
+                      setDropTarget(null)
+                      return
+                    }
+                    event.preventDefault()
+                    event.dataTransfer.dropEffect = 'move'
+                    const position = dropPosition(event)
+                    if (dropEdge !== position) setDropTarget({ code: dot.maDauDiem, position })
+                  }}
+                  onDragLeave={(event) => {
+                    const next = event.relatedTarget
+                    if (next instanceof Node && event.currentTarget.contains(next)) return
+                    setDropTarget((target) => (target?.code === dot.maDauDiem ? null : target))
+                  }}
+                  onDrop={(event) => {
+                    if (!draggedCode || draggedCode === dot.maDauDiem) return
+                    event.preventDefault()
+                    moveDot(draggedCode, dot.maDauDiem, dropPosition(event))
+                    clearDrag()
+                  }}
+                >
                   <CardHeader className="pb-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
+                      {dots.length > 1 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="cursor-grab active:cursor-grabbing"
+                          draggable
+                          title="Kéo hoặc dùng phím ↑/↓ để đổi thứ tự"
+                          aria-label={`Đổi vị trí đợt ${dot.maDauDiem}`}
+                          aria-keyshortcuts="ArrowUp ArrowDown"
+                          onDragStart={(event) => {
+                            event.dataTransfer.effectAllowed = 'move'
+                            event.dataTransfer.setData('application/x-clove-assessment', dot.maDauDiem)
+                            setDraggedCode(dot.maDauDiem)
+                          }}
+                          onDragEnd={clearDrag}
+                          onKeyDown={(event) => {
+                            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+                            event.preventDefault()
+                            const up = event.key === 'ArrowUp'
+                            const neighbor = dots[index + (up ? -1 : 1)]
+                            if (!neighbor) return
+                            const handle = event.currentTarget
+                            moveDot(dot.maDauDiem, neighbor.maDauDiem, up ? 'before' : 'after')
+                            requestAnimationFrame(() => handle.focus())
+                          }}
+                        >
+                          <GripVertical />
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         variant="ghost"
+                        className="mr-auto"
                         aria-expanded={!collapsed[dot.maDauDiem]}
                         aria-controls={`dot-${dot.maDauDiem}`}
                         onClick={() =>

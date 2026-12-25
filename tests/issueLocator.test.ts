@@ -17,6 +17,7 @@ import {
   dedupeIssues,
   locateIssues
 } from '../src/renderer/src/lib/course-issue-locator'
+import { reorderAssessments } from '../src/renderer/src/lib/reorder-assessments'
 import { buildMockCourse } from './fixtures/mockClass'
 
 let counter = 0
@@ -38,6 +39,36 @@ function toEditor(config: CourseConfig): EditorConfig {
 function loadMockEditor(): EditorConfig {
   return toEditor(courseToEditor(buildMockCourse()))
 }
+
+describe('Đổi thứ tự đợt đánh giá', () => {
+  it('giữ thứ tự đợt sau khi lưu và mở lại, giữ nguyên các dòng CLO và câu hỏi', () => {
+    const original = loadMockEditor()
+    const rows = reorderAssessments(original.keHoachDanhGia, 'CC', 'CK', 'after')
+    const moved = editorConfigToCourse({ ...original, keHoachDanhGia: rows })
+    expect(moved.dotDanhGia.map((dot) => dot.id)).toEqual(['GKT', 'GTX', 'CK', 'CC'])
+    expect(courseToEditor(moved).keHoachDanhGia.map((row) => row.maDauDiem)).toEqual(
+      rows.map((row) => row.maDauDiem)
+    )
+    const before = editorConfigToCourse(original).dotDanhGia
+    expect(moved.dotDanhGia).toEqual([before[1], before[2], before[3], before[0]])
+    expect(reorderAssessments(rows, 'CC', 'GKT', 'before')).toEqual(original.keHoachDanhGia)
+  })
+
+  it('di chuyển được cả đợt trống trong bản nháp', () => {
+    const editor = loadMockEditor()
+    editor.keHoachDanhGia.push({
+      ...editor.keHoachDanhGia[0],
+      _id: 'empty',
+      maDauDiem: 'EMPTY',
+      clo: '__PLACEHOLDER__',
+      trongSoPhanTram: 0
+    })
+    const rows = reorderAssessments(editor.keHoachDanhGia, 'EMPTY', 'CC', 'before')
+    expect(rows[0].maDauDiem).toBe('EMPTY')
+    expect(reorderAssessments(rows, 'EMPTY', 'CC', 'before')).toBe(rows)
+    expect(editorConfigToCourse({ ...editor, keHoachDanhGia: rows }).dotDanhGia[0].id).toBe('CC')
+  })
+})
 
 describe('locateIssues — dữ liệu mẫu vòng tròn', () => {
   it('môn không nhập ma trận PI/PLO không phát sinh lỗi hay cảnh báo mới', () => {
