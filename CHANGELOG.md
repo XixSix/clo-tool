@@ -6,6 +6,17 @@ Mọi thay đổi đáng chú ý của phần mềm được ghi ở đây. Đ�
 
 ## [Unreleased]
 
+## [1.0.13] - 2026-12-25
+
+### Thêm
+
+- Hiện thông báo khi tìm thấy bản cập nhật và khi tải xong, có nút khởi động lại để cài.
+- Kéo thả các đợt đánh giá hoặc dùng phím mũi tên trên tay nắm. Thứ tự được lưu cùng cấu hình môn.
+
+### Sửa
+
+- Bản sao của đợt đánh giá xuất hiện ngay dưới đợt gốc.
+
 ## [1.0.12] - 2026-12-21
 
 ### Sửa

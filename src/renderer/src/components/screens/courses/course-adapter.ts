@@ -58,9 +58,7 @@ export function editorConfigToCourse(editor: EditorConfig, meta?: CourseMetaLike
     {
       courseInfo: editor.courseInfo,
       cloList: editor.cloList.map(withoutId),
-      keHoachDanhGia: editor.keHoachDanhGia
-        .filter((row) => row.clo !== '__PLACEHOLDER__')
-        .map(withoutId),
+      keHoachDanhGia: editor.keHoachDanhGia.map(withoutId),
       cauHoi: editor.cauHoi.map(withoutId),
       maTranPlo: editor.maTranPlo.map(withoutId),
       diemDanh: editor.diemDanh,
@@ -93,7 +91,13 @@ export function editorToCourse(editor: CourseConfig, meta?: CourseMetaLike): Cou
   const questionsByDot = groupBy(editor.cauHoi, (q) => q.maDauDiem)
   const planByDot = groupBy(planRows, (p) => p.maDauDiem)
 
-  const dotIds = unique([...planByDot.keys(), ...questionsByDot.keys()])
+  // Dòng giữ chỗ xác định vị trí của đợt đã có câu hỏi; đợt trống vẫn không lưu.
+  const dotIds = unique([
+    ...editor.keHoachDanhGia
+      .map((row) => row.maDauDiem)
+      .filter((code) => planByDot.has(code) || questionsByDot.has(code)),
+    ...questionsByDot.keys()
+  ])
   const dotDanhGia: AssessmentComponent[] = dotIds.map((dotId) => {
     const rows = planByDot.get(dotId) ?? []
     const questions = questionsByDot.get(dotId) ?? []
